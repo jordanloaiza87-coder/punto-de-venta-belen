@@ -66,6 +66,7 @@
             </nav>
 
             <div class="barra-acciones">
+                <span id="barra-caja" class="barra-caja" hidden></span>
                 <span id="estado-red" class="estado-red" title="Conexión"></span>
                 <button type="button" id="btn-balanza" class="btn-balanza" title="Conectar balanza">
                     ⚖️ <span id="balanza-texto">Balanza</span>
@@ -173,7 +174,7 @@
                     </div>
                     <div class="tabla-envoltura">
                         <table class="tabla">
-                            <thead><tr><th>Hora</th><th>Cajera</th><th>Productos</th><th>Pago</th><th class="num">Total</th><th></th></tr></thead>
+                            <thead><tr><th>Hora</th><th>Caja</th><th>Cajera</th><th>Productos</th><th>Pago</th><th class="num">Total</th><th></th></tr></thead>
                             <tbody id="tabla-ventas"></tbody>
                         </table>
                     </div>
@@ -183,7 +184,7 @@
             <!-- Cierres -->
             <section class="tab-contenido" data-tab="cierres">
                 <div class="caja-panel">
-                    <h3>Cierres de caja del día</h3>
+                    <h3 id="titulo-cierres">Cierres de caja del día</h3>
                     <div id="lista-cierres" class="lista-cierres"></div>
                 </div>
             </section>
@@ -262,6 +263,21 @@
     <div id="modal-abrir" class="modal" role="dialog" aria-modal="true" aria-labelledby="abrir-titulo">
         <form class="modal-caja" id="form-abrir">
             <h2 id="abrir-titulo">Abrir caja</h2>
+            <p id="abrir-fecha" class="ayuda abrir-fecha"></p>
+
+            <span class="etiqueta-grupo">Caja</span>
+            <div class="metodos dos" id="abrir-cajas">
+                <button type="button" class="metodo" data-caja="1"><span>🧾</span>Caja 1<small>Principal</small></button>
+                <button type="button" class="metodo" data-caja="2"><span>🧾</span>Caja 2<small id="caja2-estado">Se abre después de la Caja 1</small></button>
+            </div>
+
+            <span class="etiqueta-grupo">Turno</span>
+            <div class="metodos dos" id="abrir-jornadas">
+                <button type="button" class="metodo" data-jornada="mañana"><span>🌅</span>Mañana</button>
+                <button type="button" class="metodo" data-jornada="tarde"><span>🌇</span>Tarde</button>
+            </div>
+
+            <p id="abrir-aviso" class="error-texto"></p>
             <p class="ayuda">¿Con cuánto dinero en efectivo (sencillo) empieza la caja?</p>
             <label class="campo-dinero">
                 <span>$</span>

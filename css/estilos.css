@@ -401,6 +401,15 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .diferencia.sobra { color: var(--azul); }
 .diferencia.falta { color: var(--rojo); }
 
+/* Abrir caja: elegir caja y turno */
+.etiqueta-grupo { display: block; font-weight: 800; font-size: 0.9rem; color: var(--cafe); margin: 4px 0 6px; }
+.abrir-fecha { font-weight: 800; color: var(--naranjo-fuerte); margin-top: -2px; }
+.metodo:disabled { opacity: 0.45; cursor: not-allowed; background: var(--fondo); }
+.metodo:disabled small { color: var(--rojo); }
+.barra-caja { background: var(--naranjo); color: white; font-weight: 800; font-size: 0.82rem; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.caja-tag { display: inline-block; background: var(--crema); color: var(--naranjo-fuerte); font-weight: 800; font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.cierre-dia { display: block; font-weight: 800; color: var(--naranjo-fuerte); font-size: 0.9rem; margin: 2px 0; }
+
 .check { flex-direction: row !important; align-items: center; gap: 10px !important; }
 .check input { width: 20px; height: 20px; accent-color: var(--naranjo); }
 .fila-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; }

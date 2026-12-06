@@ -1,6 +1,6 @@
 // Cierre de caja: cuadre del efectivo contado y de las máquinas de tarjeta
 import { estado } from './estado.js';
-import { $, pesos, parsePrecio, aviso, abrirModal, cerrarModal, hora } from './util.js';
+import { $, pesos, parsePrecio, aviso, abrirModal, cerrarModal, hora, fechaLarga, textoCaja } from './util.js';
 
 function diferenciaTexto(el, esperado, valor) {
     if (valor == null) { el.textContent = ''; el.className = 'diferencia'; return null; }
@@ -23,7 +23,8 @@ function abrirCierre() {
     const t = estado.turno;
     if (!t) { aviso('No hay una caja abierta', 'error'); return; }
     const total = t.totales.efectivo + t.totales.debito + t.totales.credito;
-    $('#cierre-sub').textContent = `${t.cajeraNombre} · caja abierta a las ${hora(t.abiertoTs)}`;
+    $('#cierre-titulo').textContent = `Cerrar ${textoCaja(t)}`;
+    $('#cierre-sub').textContent = `${t.cajeraNombre} · ${fechaLarga(t.abiertoTs)} · abierta a las ${hora(t.abiertoTs)}`;
     $('#cierre-inicial').textContent = pesos(t.montoInicial);
     $('#cierre-efectivo').textContent = pesos(t.totales.efectivo);
     $('#cierre-debito').textContent = pesos(t.totales.debito);

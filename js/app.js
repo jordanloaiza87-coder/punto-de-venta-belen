@@ -1,8 +1,8 @@
 // Arranque: sesión, roles, apertura de caja, navegación y balanza
-import { crearApi, MODO_DEMO } from './datos.js';
+import { crearApi, MODO_DEMO, validarApertura } from './datos.js';
 import { estado, cargarProductos, esJefa } from './estado.js';
 import { balanza } from './balanza.js';
-import { $, $$, aviso, abrirModal, cerrarModal, parsePrecio, pesos, kg } from './util.js';
+import { $, $$, esc, aviso, abrirModal, cerrarModal, parsePrecio, pesos, kg, textoCaja, jornadaSugerida, fechaLarga, hora } from './util.js';
 import { iniciarCaja, enfocarBuscador } from './caja.js';
 import { iniciarPanel, mostrarPanel } from './panel.js';
 import { iniciarCierre } from './cierre.js';
@@ -22,6 +22,10 @@ function mostrarPantalla(nombre) {
 
 // ---------- Inicio ----------
 let desuscribirProductos = null;
+let desuscribirAbiertas = null;
+let cajasAbiertas = [];     // turnos abiertos ahora en cualquier caja
+let cajaElegida = 1;
+let jornadaElegida = 'mañana';
 
 async function iniciar() {
     estado.api = await crearApi();
@@ -40,6 +44,7 @@ async function iniciar() {
 
     api.alCambiarSesion(async (cuenta) => {
         if (desuscribirProductos) { desuscribirProductos(); desuscribirProductos = null; }
+        if (desuscribirAbiertas) { desuscribirAbiertas(); desuscribirAbiertas = null; }
         if (!cuenta) {
             estado.usuario = null;
             estado.turno = null;
@@ -63,6 +68,12 @@ async function iniciar() {
             desuscribirProductos = api.escucharProductos((lista, err) => {
                 if (err) { aviso('No se pudieron cargar los productos. Revisa los permisos de Firebase.', 'error'); return; }
                 cargarProductos(lista);
+            });
+
+            // Qué cajas están abiertas ahora (para habilitar la Caja 2 y no abrir dos veces la misma)
+            desuscribirAbiertas = api.escucharTurnosAbiertos((lista) => {
+                cajasAbiertas = lista;
+                if ($('#modal-abrir').classList.contains('abierto')) pintarApertura();
             });
 
             estado.turno = await api.turnoAbierto(perfil.uid);
@@ -89,7 +100,9 @@ function escucharTurno() {
         if (!t) return;
         estado.turno = t;
         const total = t.totales.efectivo + t.totales.debito + t.totales.credito;
-        $('#turno-info').innerHTML = `Caja abierta desde las ${new Date(t.abiertoTs).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })} · ${t.ventas} ventas · ${pesos(total)}`;
+        $('#turno-info').innerHTML = `${esc(textoCaja(t))} · desde las ${hora(t.abiertoTs)} · ${t.ventas} ventas · ${pesos(total)}`;
+        $('#barra-caja').hidden = false;
+        $('#barra-caja').textContent = textoCaja(t);
         if (t.estado === 'cerrado') {
             estado.turno = null;
             pedirAperturaCaja();
@@ -99,8 +112,37 @@ function escucharTurno() {
 
 function pedirAperturaCaja() {
     $('#turno-info').textContent = 'Caja cerrada';
+    $('#barra-caja').hidden = true;
     $('#abrir-monto').value = '';
+    $('#abrir-fecha').textContent = fechaLarga(Date.now());
+    jornadaElegida = jornadaSugerida();
+    cajaElegida = cajasAbiertas.some(t => (t.caja || 1) === 1) ? 2 : 1;
+    pintarApertura();
     abrirModal('modal-abrir');
+}
+
+// Pinta qué cajas se pueden abrir: la Caja 2 solo cuando la Caja 1 ya está abierta
+function pintarApertura() {
+    [1, 2].forEach(n => {
+        const btn = $(`#abrir-cajas [data-caja="${n}"]`);
+        const problema = validarApertura(n, cajasAbiertas);
+        btn.disabled = !!problema;
+        const abierta = cajasAbiertas.find(t => (t.caja || 1) === n);
+        const detalle = abierta ? `Abierta por ${abierta.cajeraNombre}`
+            : n === 1 ? 'Principal'
+            : problema ? 'Se abre después de la Caja 1' : 'Disponible';
+        btn.querySelector('small').textContent = detalle;
+    });
+    // Si la caja elegida no se puede abrir, se elige la otra
+    if (validarApertura(cajaElegida, cajasAbiertas)) {
+        const otra = [1, 2].find(n => !validarApertura(n, cajasAbiertas));
+        if (otra) cajaElegida = otra;
+    }
+    const ninguna = [1, 2].every(n => validarApertura(n, cajasAbiertas));
+    $('#abrir-aviso').textContent = ninguna ? 'Las dos cajas ya están abiertas. Espera a que cierren una.' : '';
+    $$('#abrir-cajas .metodo').forEach(b => b.classList.toggle('activo', Number(b.dataset.caja) === cajaElegida && !b.disabled));
+    $$('#abrir-jornadas .metodo').forEach(b => b.classList.toggle('activo', b.dataset.jornada === jornadaElegida));
+    $('#form-abrir button[type="submit"]').disabled = ninguna;
 }
 
 // ---------- Eventos generales ----------
@@ -139,18 +181,26 @@ function configurarEventos() {
         const n = parsePrecio(e.target.value);
         e.target.value = n ? n.toLocaleString('es-CL') : '';
     });
+    $$('#abrir-cajas .metodo').forEach(b => b.addEventListener('click', () => {
+        cajaElegida = Number(b.dataset.caja); pintarApertura(); $('#abrir-monto').focus();
+    }));
+    $$('#abrir-jornadas .metodo').forEach(b => b.addEventListener('click', () => {
+        jornadaElegida = b.dataset.jornada; pintarApertura(); $('#abrir-monto').focus();
+    }));
     $('#form-abrir').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const problema = validarApertura(cajaElegida, cajasAbiertas);
+        if (problema) { $('#abrir-aviso').textContent = problema; return; }
         const monto = parsePrecio($('#abrir-monto').value) || 0;
         try {
-            estado.turno = await api().abrirTurno(estado.usuario, monto);
+            estado.turno = await api().abrirTurno(estado.usuario, monto, cajaElegida, jornadaElegida);
             cerrarModal('modal-abrir');
             escucharTurno();
-            aviso(`Caja abierta con ${pesos(monto)} en efectivo`);
+            aviso(`${textoCaja(estado.turno)} abierta con ${pesos(monto)} en efectivo`);
             enfocarBuscador();
         } catch (err) {
             console.error(err);
-            aviso('No se pudo abrir la caja: ' + (err.code || err.message), 'error');
+            $('#abrir-aviso').textContent = err.message && !err.code ? err.message : 'No se pudo abrir la caja: ' + (err.code || err.message);
         }
     });
 

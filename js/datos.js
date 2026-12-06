@@ -38,10 +38,31 @@ function cantidadesPorProducto(items) {
     return m;
 }
 
+// Revisa si se puede abrir esa caja según las cajas que ya están abiertas
+export function validarApertura(caja, abiertas) {
+    if (abiertas.some(t => (t.caja || 1) === caja)) {
+        const t = abiertas.find(x => (x.caja || 1) === caja);
+        return `La Caja ${caja} ya está abierta por ${t.cajeraNombre}.`;
+    }
+    if (caja === 2 && !abiertas.some(t => (t.caja || 1) === 1)) {
+        return 'La Caja 2 se habilita cuando la Caja 1 esté abierta con su monto inicial.';
+    }
+    return null;
+}
+
+function nuevoTurno(usuario, montoInicial, caja, jornada) {
+    return {
+        cajeraUid: usuario.uid, cajeraNombre: usuario.nombre, abiertoTs: Date.now(),
+        caja, jornada, montoInicial, estado: 'abierto', totales: totalesVacios(), ventas: 0
+    };
+}
+
 function datosVenta({ items, total, metodo, recibido, vuelto, turno, usuario }) {
     return {
         ts: Date.now(),
         turnoId: turno.id,
+        caja: turno.caja || 1,
+        jornada: turno.jornada || '',
         cajeraUid: usuario.uid,
         cajeraNombre: usuario.nombre,
         items: items.map(it => ({
@@ -171,11 +192,11 @@ async function crearApiFirebase() {
             return s.empty ? null : { id: s.docs[0].id, ...s.docs[0].data() };
         },
 
-        async abrirTurno(usuario, montoInicial) {
-            const datos = {
-                cajeraUid: usuario.uid, cajeraNombre: usuario.nombre, abiertoTs: Date.now(),
-                montoInicial, estado: 'abierto', totales: totalesVacios(), ventas: 0
-            };
+        async abrirTurno(usuario, montoInicial, caja, jornada) {
+            const s = await F.getDocs(F.query(col('turnos'), F.where('estado', '==', 'abierto')));
+            const problema = validarApertura(caja, s.docs.map(d => d.data()));
+            if (problema) throw new Error(problema);
+            const datos = nuevoTurno(usuario, montoInicial, caja, jornada);
             const r = await F.addDoc(col('turnos'), datos);
             return { id: r.id, ...datos };
         },
@@ -332,8 +353,10 @@ function crearApiDemo() {
         },
 
         async turnoAbierto(uid) { return leer('turnos', []).find(t => t.cajeraUid === uid && t.estado === 'abierto') || null; },
-        async abrirTurno(usuario, montoInicial) {
-            const t = { id: nuevoId(), cajeraUid: usuario.uid, cajeraNombre: usuario.nombre, abiertoTs: Date.now(), montoInicial, estado: 'abierto', totales: totalesVacios(), ventas: 0 };
+        async abrirTurno(usuario, montoInicial, caja, jornada) {
+            const problema = validarApertura(caja, leer('turnos', []).filter(t => t.estado === 'abierto'));
+            if (problema) throw new Error(problema);
+            const t = { id: nuevoId(), ...nuevoTurno(usuario, montoInicial, caja, jornada) };
             guardar('turnos', [...leer('turnos', []), t]);
             return t;
         },

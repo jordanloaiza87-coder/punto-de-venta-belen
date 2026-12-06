@@ -4,7 +4,7 @@ import { STOCK_MINIMO_POR_DEFECTO } from './config.js';
 import { leerCodigoBalanza } from './balanza.js';
 import {
     $, $$, esc, pesos, kg, hora, fechaHora, fechaLarga, inicioDia, fechaInput, desdeFechaInput,
-    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto
+    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja
 } from './util.js';
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -85,10 +85,10 @@ function pintarResumen() {
 
 function pintarTurnos() {
     $('#res-turnos').innerHTML = turnosAbiertos.length
-        ? turnosAbiertos.map(t => {
+        ? [...turnosAbiertos].sort((a, b) => (a.caja || 1) - (b.caja || 1)).map(t => {
             const total = t.totales.efectivo + t.totales.debito + t.totales.credito;
             return `<div class="turno-card">
-                <div><b>${esc(t.cajeraNombre)}</b><small>desde ${fechaHora(t.abiertoTs)}</small></div>
+                <div><b>${esc(textoCaja(t))}</b><small>${esc(t.cajeraNombre)} · desde ${fechaHora(t.abiertoTs)}</small></div>
                 <div class="turno-datos">
                     <span>${t.ventas} ventas</span>
                     <span>Total <b>${pesos(total)}</b></span>
@@ -107,13 +107,14 @@ function pintarVentas() {
         ? lista.map(v => `
             <tr class="${v.anulada ? 'anulada' : ''}" data-id="${esc(v.id)}">
                 <td>${hora(v.ts)}</td>
+                <td><span class="caja-tag">Caja ${v.caja || 1}</span></td>
                 <td>${esc(v.cajeraNombre)}</td>
                 <td class="productos-celda">${esc(v.items.map(it => it.nombre).join(', '))}</td>
                 <td><span class="pago pago-${v.metodo}">${METODOS[v.metodo].nombre}</span>${v.anulada ? ' <span class="pago anulada-tag">Anulada</span>' : ''}</td>
                 <td class="num"><b>${pesos(v.total)}</b></td>
                 <td><button type="button" class="btn-link" data-ver="${esc(v.id)}">Ver</button></td>
             </tr>`).join('')
-        : '<tr><td colspan="6" class="vacio">No hay ventas para mostrar.</td></tr>';
+        : '<tr><td colspan="7" class="vacio">No hay ventas para mostrar.</td></tr>';
 }
 
 function verVenta(id) {
@@ -121,7 +122,7 @@ function verVenta(id) {
     if (!v) return;
     $('#venta-detalle').innerHTML = `
         <h2>Venta de las ${hora(v.ts)}</h2>
-        <p class="ayuda">${esc(v.cajeraNombre)} · ${fechaLarga(v.ts)} · ${METODOS[v.metodo].nombre}</p>
+        <p class="ayuda">${esc(textoCaja(v))} · ${esc(v.cajeraNombre)} · ${fechaLarga(v.ts)} · ${METODOS[v.metodo].nombre}</p>
         ${v.anulada ? `<p class="aviso-anulada">Anulada por ${esc(v.anuladaPor || '')} a las ${hora(v.anuladaTs)}</p>` : ''}
         <table class="tabla tabla-detalle">
             <tbody>
@@ -158,11 +159,16 @@ function difHtml(valor) {
 }
 
 function pintarCierres() {
+    $('#titulo-cierres').textContent = `Cierres de caja · ${fechaLarga(diaSeleccionado)}`;
     $('#lista-cierres').innerHTML = cierres.length
-        ? cierres.map(c => `
+        ? [...cierres].sort((a, b) => a.abiertoTs - b.abiertoTs || (a.caja || 1) - (b.caja || 1)).map(c => `
             <article class="cierre-card ${c.diferenciaEfectivo === 0 ? '' : 'con-diferencia'}">
                 <header>
-                    <div><b>${esc(c.cajeraNombre)}</b><small>${hora(c.abiertoTs)} a ${hora(c.cerradoTs)}${c.cerradoPor && c.cerradoPor !== c.cajeraNombre ? ' · cerró ' + esc(c.cerradoPor) : ''}</small></div>
+                    <div>
+                        <b>${esc(textoCaja(c))}</b>
+                        <span class="cierre-dia">📅 ${esc(fechaLarga(c.abiertoTs))}</span>
+                        <small>${esc(c.cajeraNombre)} · de ${hora(c.abiertoTs)} a ${hora(c.cerradoTs)}${c.cerradoPor && c.cerradoPor !== c.cajeraNombre ? ' · cerró ' + esc(c.cerradoPor) : ''}</small>
+                    </div>
                     <strong>${pesos(c.totalVendido)}</strong>
                 </header>
                 <div class="cierre-grid">

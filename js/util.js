@@ -52,16 +52,28 @@ export function fechaHora(ts) {
     return new Date(ts).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
+// "Sábado 6 de diciembre"
 export function fechaLarga(ts) {
-    return new Date(ts).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    const t = new Date(ts).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 export function normalizar(t) {
-    return (t || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    return (t || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 }
 
 export function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// "Caja 1 · Turno mañana"
+export function textoCaja(t) {
+    return `Caja ${t.caja || 1}` + (t.jornada ? ` · Turno ${t.jornada}` : '');
+}
+
+// Antes de las 14:00 se propone el turno de la mañana
+export function jornadaSugerida() {
+    return new Date().getHours() < 14 ? 'mañana' : 'tarde';
 }
 
 export const METODOS = {

@@ -18,6 +18,13 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
 4. **Stock.** En **Panel → Stock** anota el stock de cada producto (botón *Stock* → *Ajustar*). Desde ahí cada venta lo descuenta sola. Los productos sin stock anotado se venden igual, solo que no se controlan.
 5. **Pan, frutas y verduras por kilo.** En **Panel → Stock**, en cada producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
 
+## Cajas y turnos
+
+- Hay **dos cajas**: la **Caja 1** (principal) y la **Caja 2**.
+- La **Caja 2 se habilita solo cuando la Caja 1 ya está abierta** con su monto inicial. Una misma caja no se puede abrir dos veces a la vez.
+- Al abrir se elige el **turno**: mañana o tarde (antes de las 14:00 se propone mañana).
+- Cada venta queda registrada con su caja, y cada cierre muestra la caja, el turno y el día.
+
 ## Balanza
 
 La caja acepta tres formas de pesar:
