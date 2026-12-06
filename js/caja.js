@@ -33,6 +33,26 @@ export function enfocarBuscador() {
     if (b) b.focus();
 }
 
+// ---------- Stock disponible ----------
+// Cuánto de ese producto ya está en la venta actual
+const enCarrito = (id) => carrito.filter(it => it.id === id).reduce((s, it) => s + Number(it.cantidad), 0);
+
+// No deja vender más de lo que hay. Los productos sin stock anotado (sin control) se venden igual.
+function hayStock(prod, cantidad) {
+    const actual = estado.porId[prod.id] || prod;   // siempre el stock más reciente
+    if (actual.stock === null) return true;
+    const disponible = Math.round((actual.stock - enCarrito(prod.id)) * 1000) / 1000;
+    if (cantidad <= disponible + 0.0005) return true;
+    sonido(false);
+    const stockTexto = prod.porPeso ? kg(actual.stock) : actual.stock;
+    aviso(disponible > 0
+        ? `Solo quedan ${prod.porPeso ? kg(disponible) : disponible} de "${prod.nombre}".`
+        : enCarrito(prod.id) > 0
+            ? `Ya están en la venta todas las unidades de "${prod.nombre}" que hay en stock (${stockTexto}).`
+            : `"${prod.nombre}" no tiene stock. Agrégalo desde el admin o en Panel → Stock.`, 'error');
+    return false;
+}
+
 // ---------- Agregar productos ----------
 function agregar(prod, cantidad = 1) {
     if (!prod) return;
@@ -41,7 +61,11 @@ function agregar(prod, cantidad = 1) {
         aviso(`"${prod.nombre}" no tiene precio. Corrígelo en el admin del catálogo.`, 'error');
         return;
     }
-    if (prod.porPeso) { pedirPeso(prod); return; }
+    if (prod.porPeso) {
+        if (hayStock(prod, 0.001)) pedirPeso(prod);
+        return;
+    }
+    if (!hayStock(prod, cantidad)) return;
     const existente = carrito.find(it => it.id === prod.id && !it.porPeso && it.precio === prod.precio);
     if (existente) {
         existente.cantidad += cantidad;
@@ -58,6 +82,7 @@ function agregar(prod, cantidad = 1) {
 
 function agregarConPeso(prod, pesoKg, subtotalFijo) {
     if (!(pesoKg > 0)) { aviso('El peso debe ser mayor a 0', 'error'); return; }
+    if (!hayStock(prod, pesoKg)) return;
     const item = {
         key: Date.now() + Math.random(), id: prod.id, nombre: prod.nombre, precio: prod.precio,
         porPeso: true, cantidad: Math.round(pesoKg * 1000) / 1000,
@@ -136,9 +161,12 @@ function pintarResultados() {
         return;
     }
     cont.innerHTML = resultadosActuales.map((p, i) => {
-        const stockTxt = p.stock === null ? '' : `<span class="res-stock ${p.stock <= 0 ? 'agotado' : (p.stock <= (p.stockMinimo ?? 5) ? 'bajo' : '')}">Stock ${p.porPeso ? kg(p.stock) : p.stock}</span>`;
+        const agotado = p.stock !== null && p.stock <= 0;
+        const stockTxt = p.stock === null ? '' : agotado
+            ? '<span class="res-stock agotado">Sin stock</span>'
+            : `<span class="res-stock ${p.stock <= (p.stockMinimo ?? 5) ? 'bajo' : ''}">Stock ${p.porPeso ? kg(p.stock) : p.stock}</span>`;
         return `
-        <button type="button" class="res-item ${i === seleccion && texto.trim() ? 'seleccionado' : ''} ${p.precio == null ? 'sin-precio' : ''}" data-i="${i}" role="option">
+        <button type="button" class="res-item ${i === seleccion && texto.trim() ? 'seleccionado' : ''} ${p.precio == null ? 'sin-precio' : ''} ${agotado ? 'sin-stock' : ''}" data-i="${i}" role="option">
             <span class="res-nombre">${esc(p.nombre)}</span>
             <span class="res-precio">${p.precio == null ? 'Sin precio' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}</span>
             <span class="res-meta">${p.porPeso ? '<span class="res-peso">Por kilo</span>' : ''}${stockTxt}</span>
@@ -419,7 +447,10 @@ export function iniciarCaja() {
         const key = Number(btn.closest('.ticket-item').dataset.key);
         const it = carrito.find(x => x.key === key);
         if (!it) return;
-        if (btn.dataset.acc === 'mas') it.cantidad++;
+        if (btn.dataset.acc === 'mas') {
+            if (!hayStock(it, 1)) return;
+            it.cantidad++;
+        }
         else if (btn.dataset.acc === 'menos') it.cantidad--;
         if (btn.dataset.acc === 'quitar' || it.cantidad <= 0) carrito = carrito.filter(x => x.key !== key);
         else it.subtotal = it.precio * it.cantidad;

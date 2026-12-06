@@ -262,6 +262,8 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .res-item:active { transform: scale(0.97); }
 .res-item.seleccionado { border-color: var(--naranjo); background: #fff8ee; }
 .res-item.sin-precio { opacity: 0.55; }
+.res-item.sin-stock { opacity: 0.5; background: #fafafa; }
+.res-item.sin-stock .res-precio { color: var(--suave); }
 .res-nombre { font-weight: 800; line-height: 1.25; color: var(--cafe); }
 .res-precio { font-family: var(--titulo); font-size: 1.2rem; color: var(--naranjo-fuerte); margin-top: auto; }
 .res-precio small { font-size: 0.75rem; color: var(--suave); margin-left: 2px; }
