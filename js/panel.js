@@ -189,30 +189,68 @@ function cuadreHtml(difEfectivo, difTarjetas, conMaquina) {
     return html;
 }
 
-function filaCaja(c) {
-    const abierta = c.estado !== 'cerrado';
-    const conMaquina = c.maquinaDebito != null || c.maquinaCredito != null;
-    return `<tr class="${abierta ? 'fila-abierta' : ''}">
-        <td><b>Caja ${c.caja || 1}</b><small>${esc(c.cajeraNombre)} · ${hora(c.abiertoTs)} a ${abierta ? 'ahora' : hora(c.cerradoTs)}</small></td>
-        <td class="num">${c.ventas}</td>
-        <td class="num"><b>${pesos(c.totales.efectivo)}</b></td>
-        <td class="num">${tarjetasHtml(c.totales.debito, c.totales.credito)}</td>
-        <td class="num"><b>${pesos(totalDe(c))}</b></td>
-        <td class="cuadre">${abierta
-            ? `<span class="en-curso">En curso</span><small>Debe haber ${pesos(c.montoInicial + c.totales.efectivo)}</small>`
-            : cuadreHtml(c.diferenciaEfectivo, (c.diferenciaDebito || 0) + (c.diferenciaCredito || 0), conMaquina)}</td>
+// Mañana o tarde. Las cajas abiertas antes de existir los turnos se ubican por la hora en que se abrieron.
+const jornadaDe = (t) => t.jornada || (new Date(t.abiertoTs).getHours() < 14 ? 'mañana' : 'tarde');
+
+// Junta todas las aperturas de una misma caja en un turno (si se abrió y cerró más de una vez)
+function agruparPorCaja(lista) {
+    const grupos = {};
+    lista.forEach(t => {
+        const n = t.caja || 1;
+        const g = grupos[n] || (grupos[n] = {
+            caja: n, cajeras: [], desde: t.abiertoTs, hasta: 0, abierta: null, aperturas: 0,
+            ventas: 0, totales: totalesVacios(), difEfectivo: 0, difTarjetas: 0, cerradas: 0, conMaquina: false, notas: []
+        });
+        g.aperturas++;
+        if (!g.cajeras.includes(t.cajeraNombre)) g.cajeras.push(t.cajeraNombre);
+        g.desde = Math.min(g.desde, t.abiertoTs);
+        g.ventas += t.ventas;
+        g.totales.efectivo += t.totales.efectivo;
+        g.totales.debito += t.totales.debito;
+        g.totales.credito += t.totales.credito;
+        if (t.estado === 'cerrado') {
+            g.cerradas++;
+            g.hasta = Math.max(g.hasta, t.cerradoTs);
+            g.difEfectivo += t.diferenciaEfectivo || 0;
+            g.difTarjetas += (t.diferenciaDebito || 0) + (t.diferenciaCredito || 0);
+            if (t.maquinaDebito != null || t.maquinaCredito != null) g.conMaquina = true;
+        } else {
+            g.abierta = t;
+        }
+        if (t.notas) g.notas.push(t.notas);
+    });
+    return Object.values(grupos).sort((a, b) => a.caja - b.caja);
+}
+
+function filaCaja(g) {
+    const total = g.totales.efectivo + g.totales.debito + g.totales.credito;
+    const horario = `${hora(g.desde)} a ${g.abierta ? 'ahora' : hora(g.hasta)}`;
+    const veces = g.aperturas > 1 ? ` · se abrió ${g.aperturas} veces` : '';
+    let cuadre = '';
+    if (g.cerradas) cuadre += cuadreHtml(g.difEfectivo, g.difTarjetas, g.conMaquina);
+    if (g.abierta) {
+        cuadre += `${g.cerradas ? '<br>' : ''}<span class="en-curso">En curso</span><small>Debe haber ${pesos(g.abierta.montoInicial + g.abierta.totales.efectivo)}</small>`;
+    }
+    return `<tr class="${g.abierta ? 'fila-abierta' : ''}">
+        <td><b>Caja ${g.caja}</b><small>${esc(g.cajeras.join(', '))} · ${horario}${veces}</small></td>
+        <td class="num">${g.ventas}</td>
+        <td class="num"><b>${pesos(g.totales.efectivo)}</b></td>
+        <td class="num">${tarjetasHtml(g.totales.debito, g.totales.credito)}</td>
+        <td class="num"><b>${pesos(total)}</b></td>
+        <td class="cuadre">${cuadre}</td>
     </tr>`;
 }
 
-function tablaTurno(cajas) {
-    const s = sumarCajas(cajas);
-    const notas = cajas.filter(c => c.notas).map(c => `<p class="cierre-notas">📝 Caja ${c.caja || 1}: ${esc(c.notas)}</p>`).join('');
+function tablaTurno(turnosDelTurno) {
+    const grupos = agruparPorCaja(turnosDelTurno);
+    const s = sumarCajas(turnosDelTurno);
+    const notas = grupos.flatMap(g => g.notas.map(n => `<p class="cierre-notas">📝 Caja ${g.caja}: ${esc(n)}</p>`)).join('');
     return `
         <div class="tabla-envoltura">
             <table class="tabla tabla-turno">
                 <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">💵 Efectivo</th><th class="num">💳 Tarjetas</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
-                <tbody>${cajas.map(filaCaja).join('')}</tbody>
-                ${cajas.length > 1 ? `<tfoot><tr>
+                <tbody>${grupos.map(filaCaja).join('')}</tbody>
+                ${grupos.length > 1 ? `<tfoot><tr>
                     <td><b>Total de las dos cajas</b></td>
                     <td class="num">${s.ventas}</td>
                     <td class="num"><b>${pesos(s.efectivo)}</b></td>
@@ -228,11 +266,12 @@ function tablaTurno(cajas) {
 function pintarCierres() {
     $('#titulo-cierres').textContent = `Cierres de caja · ${fechaLarga(diaSeleccionado)}`;
     const desde = diaSeleccionado, hasta = diaSeleccionado + DIA;
-    // Cajas cerradas de ese día + las que siguen abiertas desde ese día
+    // Cajas cerradas de ese día + las que siguen abiertas desde ese día (sin repetir)
+    const vistos = new Set();
     const delDia = [
         ...cierres,
         ...turnosAbiertos.filter(t => t.abiertoTs >= desde && t.abiertoTs < hasta)
-    ].sort((a, b) => (a.caja || 1) - (b.caja || 1) || a.abiertoTs - b.abiertoTs);
+    ].filter(t => !vistos.has(t.id) && vistos.add(t.id));
 
     if (!delDia.length) {
         $('#lista-cierres').innerHTML = '<p class="vacio">No hubo cajas abiertas este día.</p>';
@@ -240,20 +279,20 @@ function pintarCierres() {
     }
 
     const dia = sumarCajas(delDia);
-    const turnos = [
+    // Siempre primero la mañana y después la tarde
+    const secciones = [
         { clave: 'mañana', titulo: '🌅 Turno mañana' },
-        { clave: 'tarde', titulo: '🌇 Turno tarde' },
-        { clave: '', titulo: 'Sin turno indicado' }
-    ];
-    const secciones = turnos.map(({ clave, titulo }) => {
-        const cajas = delDia.filter(c => (c.jornada || '') === clave);
-        if (!cajas.length) return clave ? `<section class="bloque-turno"><h4>${titulo}</h4><p class="vacio vacio-turno">No se abrió caja en este turno.</p></section>` : '';
-        return `<section class="bloque-turno"><h4>${titulo} <span>${pesos(sumarCajas(cajas).total)}</span></h4>${tablaTurno(cajas)}</section>`;
+        { clave: 'tarde', titulo: '🌇 Turno tarde' }
+    ].map(({ clave, titulo }) => {
+        const delTurno = delDia.filter(t => jornadaDe(t) === clave);
+        if (!delTurno.length) return `<section class="bloque-turno"><h4>${titulo}</h4><p class="vacio vacio-turno">No se abrió caja en este turno.</p></section>`;
+        return `<section class="bloque-turno"><h4>${titulo} <span>${pesos(sumarCajas(delTurno).total)}</span></h4>${tablaTurno(delTurno)}</section>`;
     }).join('');
 
+    const cantidadCajas = new Set(delDia.map(c => c.caja || 1)).size;
     $('#lista-cierres').innerHTML = `
         <div class="total-dia">
-            <div><span>Total del día</span><b>${pesos(dia.total)}</b><small>${dia.ventas} ventas · ${new Set(delDia.map(c => c.caja || 1)).size === 1 ? '1 caja' : 'las dos cajas'}</small></div>
+            <div><span>Total del día</span><b>${pesos(dia.total)}</b><small>${dia.ventas} ventas · ${cantidadCajas === 1 ? '1 caja' : 'las dos cajas'}</small></div>
             <div><span>💵 Efectivo</span><b>${pesos(dia.efectivo)}</b></div>
             <div><span>💳 Tarjetas</span><b>${pesos(dia.debito + dia.credito)}</b><small>Débito ${pesos(dia.debito)} · Crédito ${pesos(dia.credito)}</small></div>
             <div><span>Cuadre efectivo</span>${dia.cerradas ? difHtml(dia.difEfectivo) : '<span class="dif-na">sin cierres</span>'}</div>

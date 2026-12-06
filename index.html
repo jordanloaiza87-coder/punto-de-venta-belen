@@ -284,7 +284,7 @@
             <p class="ayuda">¿Con cuánto dinero en efectivo (sencillo) empieza la caja?</p>
             <label class="campo-dinero">
                 <span>$</span>
-                <input type="text" inputmode="numeric" id="abrir-monto" autofocus placeholder="0">
+                <input type="text" inputmode="numeric" id="abrir-monto" maxlength="11" autofocus placeholder="0">
             </label>
             <button type="submit" class="btn btn-primario btn-grande">Abrir caja y empezar a vender</button>
         </form>
@@ -324,7 +324,7 @@
             <div id="cobrar-efectivo">
                 <label class="campo-dinero">
                     <span>Recibe $</span>
-                    <input type="text" inputmode="numeric" id="cobrar-recibido" placeholder="Monto exacto">
+                    <input type="text" inputmode="numeric" id="cobrar-recibido" maxlength="11" placeholder="Monto exacto">
                 </label>
                 <div id="cobrar-billetes" class="billetes"></div>
                 <div id="cobrar-vuelto" class="vuelto"></div>
@@ -364,15 +364,15 @@
 
             <h3>Cuadre</h3>
             <label class="campo-cuadre">Efectivo contado en la caja
-                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-contado" required autofocus></span>
+                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-contado" maxlength="11" required autofocus></span>
                 <em id="cierre-dif-efectivo" class="diferencia"></em>
             </label>
             <label class="campo-cuadre">Total débito según la máquina
-                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-debito" placeholder="opcional"></span>
+                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-debito" maxlength="11" placeholder="opcional"></span>
                 <em id="cierre-dif-debito" class="diferencia"></em>
             </label>
             <label class="campo-cuadre">Total crédito según la máquina
-                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-credito" placeholder="opcional"></span>
+                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-credito" maxlength="11" placeholder="opcional"></span>
                 <em id="cierre-dif-credito" class="diferencia"></em>
             </label>
             <label>Notas
