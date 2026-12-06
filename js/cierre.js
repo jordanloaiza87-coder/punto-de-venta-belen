@@ -16,7 +16,6 @@ function recalcular() {
     const esperado = t.montoInicial + t.totales.efectivo;
     diferenciaTexto($('#cierre-dif-efectivo'), esperado, parsePrecio($('#cierre-contado').value));
     diferenciaTexto($('#cierre-dif-debito'), t.totales.debito, parsePrecio($('#cierre-maq-debito').value));
-    diferenciaTexto($('#cierre-dif-credito'), t.totales.credito, parsePrecio($('#cierre-maq-credito').value));
 }
 
 function abrirCierre() {
@@ -28,11 +27,10 @@ function abrirCierre() {
     $('#cierre-inicial').textContent = pesos(t.montoInicial);
     $('#cierre-efectivo').textContent = pesos(t.totales.efectivo);
     $('#cierre-debito').textContent = pesos(t.totales.debito);
-    $('#cierre-credito').textContent = pesos(t.totales.credito);
     $('#cierre-total').textContent = pesos(total);
     $('#cierre-cantidad').textContent = t.ventas;
     $('#cierre-esperado').textContent = pesos(t.montoInicial + t.totales.efectivo);
-    ['#cierre-contado', '#cierre-maq-debito', '#cierre-maq-credito', '#cierre-notas'].forEach(s => { $(s).value = ''; });
+    ['#cierre-contado', '#cierre-maq-debito', '#cierre-notas'].forEach(s => { $(s).value = ''; });
     recalcular();
     abrirModal('modal-cierre');
 }
@@ -40,7 +38,7 @@ function abrirCierre() {
 export function iniciarCierre() {
     $('#btn-cerrar-caja').addEventListener('click', abrirCierre);
 
-    ['#cierre-contado', '#cierre-maq-debito', '#cierre-maq-credito'].forEach(s => {
+    ['#cierre-contado', '#cierre-maq-debito'].forEach(s => {
         $(s).addEventListener('input', (e) => {
             const n = parsePrecio(e.target.value);
             e.target.value = n != null ? n.toLocaleString('es-CL') : '';
@@ -55,7 +53,6 @@ export function iniciarCierre() {
         const contado = parsePrecio($('#cierre-contado').value);
         if (contado == null) { aviso('Escribe el efectivo contado', 'error'); return; }
         const maqDebito = parsePrecio($('#cierre-maq-debito').value);
-        const maqCredito = parsePrecio($('#cierre-maq-credito').value);
         const esperado = t.montoInicial + t.totales.efectivo;
         const dif = contado - esperado;
         const textoDif = dif === 0 ? 'La caja cuadra.' : dif > 0 ? `Sobran ${pesos(dif)}.` : `Faltan ${pesos(-dif)}.`;
@@ -68,8 +65,6 @@ export function iniciarCierre() {
                 diferenciaEfectivo: dif,
                 maquinaDebito: maqDebito,
                 diferenciaDebito: maqDebito == null ? null : maqDebito - t.totales.debito,
-                maquinaCredito: maqCredito,
-                diferenciaCredito: maqCredito == null ? null : maqCredito - t.totales.credito,
                 totalVendido: t.totales.efectivo + t.totales.debito + t.totales.credito,
                 notas: $('#cierre-notas').value.trim(),
                 cerradoPor: estado.usuario.nombre

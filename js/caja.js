@@ -551,9 +551,9 @@ export function iniciarCaja() {
         if (document.body.dataset.pantalla !== 'caja') return;
         const cobroAbierto = $('#modal-cobrar').classList.contains('abierto');
         if (e.key === 'F2') { e.preventDefault(); if (!cobroAbierto) abrirCobro(); return; }
-        if (cobroAbierto && ['1', '2', '3'].includes(e.key) && document.activeElement !== $('#cobrar-recibido')) {
+        if (cobroAbierto && ['1', '2'].includes(e.key) && document.activeElement !== $('#cobrar-recibido')) {
             e.preventDefault();
-            elegirMetodo(['efectivo', 'debito', 'credito'][Number(e.key) - 1]);
+            elegirMetodo(['efectivo', 'debito'][Number(e.key) - 1]);
             return;
         }
         if ($('#modal-listo').classList.contains('abierto') && e.key === 'Enter') {

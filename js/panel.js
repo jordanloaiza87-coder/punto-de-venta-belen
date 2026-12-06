@@ -58,8 +58,7 @@ function pintarResumen() {
     $('#res-total').textContent = pesos(total);
     $('#res-cantidad').textContent = `${validas.length} ${validas.length === 1 ? 'venta' : 'ventas'} · ${fechaLarga(diaSeleccionado)}`;
     $('#res-efectivo').textContent = pesos(tot.efectivo);
-    $('#res-debito').textContent = pesos(tot.debito);
-    $('#res-credito').textContent = pesos(tot.credito);
+    $('#res-debito').textContent = pesos(tot.debito + tot.credito); // ventas antiguas con crédito se suman a tarjeta
     $('#res-promedio').textContent = pesos(validas.length ? total / validas.length : 0);
 
     // Más vendidos
@@ -75,11 +74,17 @@ function pintarResumen() {
         ? top.map(p => `<li><span>${esc(p.nombre)}</span><small>${p.porPeso ? kg(p.cantidad) : p.cantidad + ' u'}</small><b>${pesos(p.monto)}</b></li>`).join('')
         : '<li class="vacio">Todavía no hay ventas este día.</li>';
 
-    // Stock bajo
-    const bajos = estado.productos.filter(p => p.stock !== null && p.stock <= minimoDe(p)).sort((a, b) => a.stock - b.stock);
-    $('#res-stock-bajo').innerHTML = bajos.length
-        ? bajos.slice(0, 12).map(p => `<li><span>${esc(p.nombre)}</span><b class="${p.stock <= 0 ? 'rojo' : 'naranjo'}">${p.porPeso ? kg(p.stock) : p.stock}</b></li>`).join('')
-            + (bajos.length > 12 ? `<li class="vacio">y ${bajos.length - 12} más en la pestaña Stock</li>` : '')
+    // Stock bajo, agrupado por categoría (Tortas, Empanadas, Bebidas...)
+    const bajos = estado.productos.filter(p => p.stock !== null && p.stock <= minimoDe(p));
+    const porCategoria = {};
+    bajos.forEach(p => { (porCategoria[p.categoria] = porCategoria[p.categoria] || []).push(p); });
+    const categorias = Object.keys(porCategoria).sort((x, y) => x.localeCompare(y, 'es'));
+    $('#res-stock-bajo').innerHTML = categorias.length
+        ? categorias.map(cat => {
+            const lista = porCategoria[cat].sort((x, y) => x.stock - y.stock || x.nombre.localeCompare(y.nombre, 'es'));
+            return `<li class="grupo-stock"><span>${esc(cat)}</span><b>${lista.length}</b></li>` +
+                lista.map(p => `<li class="item-stock"><span>${esc(p.nombre)}</span><b class="${p.stock <= 0 ? 'rojo' : 'naranjo'}">${p.porPeso ? kg(p.stock) : p.stock}</b></li>`).join('');
+        }).join('')
         : '<li class="vacio">Todo con stock suficiente.</li>';
 }
 
@@ -178,9 +183,8 @@ function sumarCajas(lista) {
     return s;
 }
 
-// Celda de tarjetas: total con el detalle de débito y crédito debajo
-const tarjetasHtml = (debito, credito) =>
-    `<b>${pesos(debito + credito)}</b><small>Déb. ${pesos(debito)} · Créd. ${pesos(credito)}</small>`;
+// Celda de débito (si hubo ventas antiguas con crédito, se suman aquí)
+const tarjetasHtml = (debito, credito) => `<b>${pesos(debito + (credito || 0))}</b>`;
 
 // Cuadre: efectivo y, si se anotó la máquina, tarjetas
 function cuadreHtml(difEfectivo, difTarjetas, conMaquina) {
@@ -248,7 +252,7 @@ function tablaTurno(turnosDelTurno) {
     return `
         <div class="tabla-envoltura">
             <table class="tabla tabla-turno">
-                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Tarjetas</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
+                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Débito</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
                 <tbody>${grupos.map(filaCaja).join('')}</tbody>
                 ${grupos.length > 1 ? `<tfoot><tr>
                     <td><b>Total de las dos cajas</b></td>
@@ -294,7 +298,7 @@ function pintarCierres() {
         <div class="total-dia">
             <div><span>Total del día</span><b>${pesos(dia.total)}</b><small>${dia.ventas} ventas · ${cantidadCajas === 1 ? '1 caja' : 'las dos cajas'}</small></div>
             <div><span>Efectivo</span><b>${pesos(dia.efectivo)}</b></div>
-            <div><span>Tarjetas</span><b>${pesos(dia.debito + dia.credito)}</b><small>Débito ${pesos(dia.debito)} · Crédito ${pesos(dia.credito)}</small></div>
+            <div><span>Débito</span><b>${pesos(dia.debito + dia.credito)}</b></div>
             <div><span>Cuadre efectivo</span>${dia.cerradas ? difHtml(dia.difEfectivo) : '<span class="dif-na">sin cierres</span>'}</div>
         </div>
         ${secciones}`;

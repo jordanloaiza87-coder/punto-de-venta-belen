@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=2">
+    <link rel="stylesheet" href="css/estilos.css?v=3">
 </head>
 <body>
 
@@ -139,7 +139,6 @@
                     </div>
                     <div class="tarjeta-dato efectivo"><span>Efectivo</span><strong id="res-efectivo">$0</strong></div>
                     <div class="tarjeta-dato debito"><span>Débito</span><strong id="res-debito">$0</strong></div>
-                    <div class="tarjeta-dato credito"><span>Crédito</span><strong id="res-credito">$0</strong></div>
                     <div class="tarjeta-dato"><span>Venta promedio</span><strong id="res-promedio">$0</strong></div>
                 </div>
 
@@ -168,7 +167,6 @@
                             <option value="">Todos los pagos</option>
                             <option value="efectivo">Efectivo</option>
                             <option value="debito">Débito</option>
-                            <option value="credito">Crédito</option>
                         </select>
                     </div>
                     <div class="tabla-envoltura">
@@ -332,10 +330,9 @@
             <button type="button" class="modal-cerrar" data-cerrar="modal-cobrar" aria-label="Cerrar">&times;</button>
             <h2 id="cobrar-titulo">Cobrar</h2>
             <div class="cobrar-total"><span>Total a pagar</span><strong id="cobrar-total">$0</strong></div>
-            <div class="metodos" role="radiogroup">
+            <div class="metodos dos" role="radiogroup">
                 <button type="button" class="metodo activo" data-metodo="efectivo">Efectivo<kbd>1</kbd></button>
                 <button type="button" class="metodo" data-metodo="debito">Débito<kbd>2</kbd></button>
-                <button type="button" class="metodo" data-metodo="credito">Crédito<kbd>3</kbd></button>
             </div>
             <div id="cobrar-efectivo">
                 <label class="campo-dinero">
@@ -372,7 +369,6 @@
                     <tr><td>Efectivo inicial</td><td id="cierre-inicial" class="num"></td></tr>
                     <tr><td>Ventas en efectivo</td><td id="cierre-efectivo" class="num"></td></tr>
                     <tr><td>Ventas con débito</td><td id="cierre-debito" class="num"></td></tr>
-                    <tr><td>Ventas con crédito</td><td id="cierre-credito" class="num"></td></tr>
                     <tr class="fila-total"><td>Total vendido (<span id="cierre-cantidad">0</span> ventas)</td><td id="cierre-total" class="num"></td></tr>
                     <tr class="fila-esperado"><td>Efectivo que debería haber en la caja</td><td id="cierre-esperado" class="num"></td></tr>
                 </tbody>
@@ -386,10 +382,6 @@
             <label class="campo-cuadre">Total débito según la máquina
                 <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-debito" maxlength="11" placeholder="opcional"></span>
                 <em id="cierre-dif-debito" class="diferencia"></em>
-            </label>
-            <label class="campo-cuadre">Total crédito según la máquina
-                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-credito" maxlength="11" placeholder="opcional"></span>
-                <em id="cierre-dif-credito" class="diferencia"></em>
             </label>
             <label>Notas
                 <textarea id="cierre-notas" rows="2" placeholder="Ej: se pagó al proveedor de bebidas $10.000 con dinero de la caja"></textarea>
@@ -448,6 +440,23 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js?v=2"></script>
+    <!-- Versión de los archivos: al cambiar "v=" el navegador vuelve a pedir TODOS los archivos juntos
+         (evita mezclar un archivo viejo guardado con uno nuevo) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "./js/app.js": "./js/app.js?v=3",
+            "./js/balanza.js": "./js/balanza.js?v=3",
+            "./js/caja.js": "./js/caja.js?v=3",
+            "./js/cierre.js": "./js/cierre.js?v=3",
+            "./js/config.js": "./js/config.js?v=3",
+            "./js/datos.js": "./js/datos.js?v=3",
+            "./js/estado.js": "./js/estado.js?v=3",
+            "./js/panel.js": "./js/panel.js?v=3",
+            "./js/util.js": "./js/util.js?v=3"
+        }
+    }
+    </script>
+    <script type="module">import './js/app.js';</script>
 </body>
 </html>

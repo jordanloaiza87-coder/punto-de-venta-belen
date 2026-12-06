@@ -485,6 +485,10 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .lista-top li span, .lista-simple li span { flex: 1; }
 .lista-top small { color: var(--suave); }
 .rojo { color: var(--rojo); }
+.lista-simple .grupo-stock { margin-top: 10px; padding: 6px 10px; border-bottom: none; border-radius: 8px; background: var(--crema); color: var(--cafe); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.3px; }
+.lista-simple .grupo-stock:first-child { margin-top: 0; }
+.lista-simple .grupo-stock b { min-width: 24px; text-align: center; padding: 1px 8px; border-radius: 999px; background: var(--naranjo); color: white; font-size: 0.75rem; }
+.lista-simple .item-stock { padding-left: 10px; }
 .naranjo { color: #e65100; }
 
 .tabla-envoltura { overflow-x: auto; }

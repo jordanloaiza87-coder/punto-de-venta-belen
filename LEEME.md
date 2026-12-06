@@ -2,7 +2,7 @@
 
 Sistema de caja para Panadería Belén. Es un proyecto aparte del catálogo de precios, pero usa **la misma base de datos de Firebase**: los productos, precios, códigos de barra y stock son los mismos en los dos.
 
-- **Cajeras:** venden con el lector de códigos, cobran en efectivo, débito o crédito y cierran su caja.
+- **Cajeras:** venden con el lector de códigos, cobran en efectivo o débito y cierran su caja.
 - **Jefa:** además ve desde cualquier lugar el panel con ventas del día, cajas abiertas, cierres con diferencias, stock y equipo.
 
 ## Probarlo sin tocar datos reales
@@ -43,7 +43,7 @@ La caja acepta tres formas de pesar:
 - **3\*** antes del código: vende 3 unidades (por ejemplo `3*7801610001196`).
 - **Sin stock**: la caja no deja vender más unidades (o kilos) de las que hay en stock. Los productos que aparecen "Sin stock" o "Sin stock anotado" no se pueden agregar hasta que se les anote stock desde el admin (editar producto o Agregar Stock en el celular) o en Panel → Stock.
 - **Código no registrado**: si se escanea un código que ningún producto tiene, la caja pide elegir el producto. Se puede guardar el código en ese producto (queda también en el catálogo) o solo venderlo esa vez.
-- **F2**: cobrar. En la ventana de cobro, **1 / 2 / 3** eligen efectivo, débito o crédito.
+- **F2**: cobrar. En la ventana de cobro, **1 / 2** eligen efectivo o débito.
 - **Esc**: cierra la ventana abierta.
 
 ## Sin internet
@@ -57,3 +57,7 @@ Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equip
 - `js/caja.js` — venta y cobro. `js/cierre.js` — cierre de caja. `js/panel.js` — panel de la jefa.
 - `js/balanza.js` — lectura de balanza y etiquetas. `js/config.js` — conexión y valores por defecto.
 - `css/estilos.css` — diseño.
+
+## Al hacer cambios en el código
+
+En `index.html` hay un bloque `importmap` y el enlace a `css/estilos.css` con `?v=3`. Al cambiar cualquier archivo, sube ese número en todos (por ejemplo a `?v=4`) para que los navegadores descarguen la versión nueva completa.
