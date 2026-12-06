@@ -37,19 +37,21 @@ export function enfocarBuscador() {
 // Cuánto de ese producto ya está en la venta actual
 const enCarrito = (id) => carrito.filter(it => it.id === id).reduce((s, it) => s + Number(it.cantidad), 0);
 
-// No deja vender más de lo que hay. Los productos sin stock anotado (sin control) se venden igual.
+// No deja vender más de lo que hay. Un producto sin stock anotado cuenta como sin stock.
 function hayStock(prod, cantidad) {
     const actual = estado.porId[prod.id] || prod;   // siempre el stock más reciente
-    if (actual.stock === null) return true;
-    const disponible = Math.round((actual.stock - enCarrito(prod.id)) * 1000) / 1000;
+    const stock = actual.stock === null ? 0 : actual.stock;
+    const disponible = Math.round((stock - enCarrito(prod.id)) * 1000) / 1000;
     if (cantidad <= disponible + 0.0005) return true;
     sonido(false);
-    const stockTexto = prod.porPeso ? kg(actual.stock) : actual.stock;
+    const stockTexto = prod.porPeso ? kg(stock) : stock;
     aviso(disponible > 0
         ? `Solo quedan ${prod.porPeso ? kg(disponible) : disponible} de "${prod.nombre}".`
         : enCarrito(prod.id) > 0
             ? `Ya están en la venta todas las unidades de "${prod.nombre}" que hay en stock (${stockTexto}).`
-            : `"${prod.nombre}" no tiene stock. Agrégalo desde el admin o en Panel → Stock.`, 'error');
+            : actual.stock === null
+                ? `"${prod.nombre}" no tiene stock anotado. Anótalo en el admin (editar producto o Agregar Stock) o en Panel → Stock.`
+                : `"${prod.nombre}" no tiene stock. Agrégalo desde el admin o en Panel → Stock.`, 'error');
     return false;
 }
 
@@ -161,9 +163,9 @@ function pintarResultados() {
         return;
     }
     cont.innerHTML = resultadosActuales.map((p, i) => {
-        const agotado = p.stock !== null && p.stock <= 0;
-        const stockTxt = p.stock === null ? '' : agotado
-            ? '<span class="res-stock agotado">Sin stock</span>'
+        const agotado = p.stock === null || p.stock <= 0;
+        const stockTxt = agotado
+            ? `<span class="res-stock agotado">${p.stock === null ? 'Sin stock anotado' : 'Sin stock'}</span>`
             : `<span class="res-stock ${p.stock <= (p.stockMinimo ?? 5) ? 'bajo' : ''}">Stock ${p.porPeso ? kg(p.stock) : p.stock}</span>`;
         return `
         <button type="button" class="res-item ${i === seleccion && texto.trim() ? 'seleccionado' : ''} ${p.precio == null ? 'sin-precio' : ''} ${agotado ? 'sin-stock' : ''}" data-i="${i}" role="option">
@@ -313,10 +315,29 @@ function pintarCarrito() {
     guardarCarrito();
 }
 
+// Revisa que todo lo que está en la venta tenga stock (por si cambió o venía de antes)
+function productoSinStockEnVenta() {
+    const ids = [...new Set(carrito.map(it => it.id))];
+    return ids.map(id => estado.porId[id]).find(p => {
+        if (!p) return false;
+        const stock = p.stock === null ? 0 : p.stock;
+        return enCarrito(p.id) > stock + 0.0005;
+    });
+}
+
 // ---------- Cobrar ----------
 function abrirCobro() {
     if (!carrito.length || cobrando) return;
     if (!estado.turno) { aviso('Primero abre la caja', 'error'); abrirModal('modal-abrir'); return; }
+    const faltante = productoSinStockEnVenta();
+    if (faltante) {
+        sonido(false);
+        const stock = faltante.stock === null ? 0 : faltante.stock;
+        aviso(stock <= 0
+            ? `No se puede cobrar: "${faltante.nombre}" no tiene stock. Quítalo de la venta.`
+            : `No se puede cobrar: de "${faltante.nombre}" solo hay ${faltante.porPeso ? kg(stock) : stock}. Ajusta la cantidad.`, 'error');
+        return;
+    }
     const total = totalCarrito();
     $('#cobrar-total').textContent = pesos(total);
     $('#cobrar-recibido').value = '';
