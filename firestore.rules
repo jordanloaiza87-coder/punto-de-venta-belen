@@ -39,7 +39,8 @@ service cloud.firestore {
       allow read, create, update: if enCaja();
     }
     match /movimientosStock/{id} {
-      allow read, create: if enCaja();
+      allow read: if enCaja();
+      allow create: if logueado();        // también desde el admin del catálogo (agregar stock con el celular)
     }
     match /config/{id} {
       allow read: if enCaja();
