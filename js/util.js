@@ -1,0 +1,117 @@
+// Utilidades generales: dinero, fechas, texto y avisos.
+
+export function pesos(n) {
+    const v = Math.round(Number(n) || 0);
+    return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('es-CL');
+}
+
+// "$1.500" -> 1500 ; "1500" -> 1500 ; "" -> null
+export function parsePrecio(precio) {
+    if (typeof precio === 'number') return precio;
+    const d = String(precio == null ? '' : precio).replace(/[^0-9]/g, '');
+    return d ? Number(d) : null;
+}
+
+// Stock guardado como número o texto ("5") -> número o null si no se controla
+export function parseStock(stock) {
+    if (stock === '' || stock == null) return null;
+    const n = Number(String(stock).replace(',', '.'));
+    return Number.isFinite(n) ? n : null;
+}
+
+export function kg(n) {
+    return (Number(n) || 0).toLocaleString('es-CL', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' kg';
+}
+
+export function cantidadTexto(item) {
+    return item.porPeso ? kg(item.cantidad) : `${item.cantidad} u`;
+}
+
+export function inicioDia(fecha) {
+    const d = fecha ? new Date(fecha) : new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+}
+
+export function fechaInput(ts) {
+    const d = new Date(ts);
+    const p = (x) => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function desdeFechaInput(valor) {
+    const [a, m, d] = valor.split('-').map(Number);
+    return new Date(a, m - 1, d).getTime();
+}
+
+export function hora(ts) {
+    return new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+}
+
+export function fechaHora(ts) {
+    return new Date(ts).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+export function fechaLarga(ts) {
+    return new Date(ts).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+export function normalizar(t) {
+    return (t || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+}
+
+export function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+export const METODOS = {
+    efectivo: { nombre: 'Efectivo', icono: '💵' },
+    debito: { nombre: 'Débito', icono: '💳' },
+    credito: { nombre: 'Crédito', icono: '💳' }
+};
+
+export function totalesVacios() {
+    return { efectivo: 0, debito: 0, credito: 0 };
+}
+
+// Aviso flotante
+let timerAviso;
+export function aviso(texto, tipo = 'ok') {
+    let el = document.getElementById('aviso');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'aviso';
+        document.body.appendChild(el);
+    }
+    el.className = 'aviso ' + tipo;
+    el.textContent = texto;
+    requestAnimationFrame(() => el.classList.add('visible'));
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(() => el.classList.remove('visible'), tipo === 'error' ? 4500 : 2200);
+}
+
+export function $(sel, raiz = document) { return raiz.querySelector(sel); }
+export function $$(sel, raiz = document) { return [...raiz.querySelectorAll(sel)]; }
+
+export function abrirModal(id) {
+    const m = document.getElementById(id);
+    m.classList.add('abierto');
+    const foco = m.querySelector('[autofocus]');
+    if (foco) setTimeout(() => foco.focus(), 60);
+}
+
+export function cerrarModal(id) {
+    document.getElementById(id).classList.remove('abierto');
+}
+
+export function sonido(ok = true) {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.frequency.value = ok ? 1150 : 360;
+        g.gain.value = 0.12;
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + (ok ? 0.09 : 0.25));
+    } catch (e) {}
+}

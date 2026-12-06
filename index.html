@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caja Belén</title>
+    <meta name="theme-color" content="#4e342e">
+    <link rel="icon" type="image/png" href="img/icono.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+    <!-- ============ CARGANDO ============ -->
+    <div id="vista-cargando" class="vista activa">
+        <img src="img/logo.png" alt="" class="cargando-logo">
+        <p>Abriendo la caja...</p>
+    </div>
+
+    <!-- ============ ENTRAR ============ -->
+    <div id="vista-login" class="vista">
+        <form id="form-login" class="login-caja" autocomplete="on">
+            <img src="img/logo.png" alt="Panadería Belén" class="login-logo">
+            <h1>Caja Belén</h1>
+            <p class="login-sub">Punto de venta</p>
+
+            <div id="login-real">
+                <label>Correo
+                    <input type="email" id="login-email" required autocomplete="username">
+                </label>
+                <label>Contraseña
+                    <input type="password" id="login-clave" required autocomplete="current-password">
+                </label>
+                <button type="submit" class="btn btn-primario btn-grande">Entrar</button>
+                <a href="?demo" class="login-demo-link">Practicar en modo demostración</a>
+            </div>
+
+            <div id="login-demo" hidden>
+                <p class="nota-demo">Modo demostración: las ventas se guardan solo en este equipo y no tocan los datos reales.</p>
+                <button type="button" class="btn btn-primario btn-grande" data-demo="jefa@demo">Entrar como jefa</button>
+                <button type="button" class="btn btn-secundario btn-grande" data-demo="cajera@demo">Entrar como cajera</button>
+                <a href="./" class="login-demo-link">Volver a la caja real</a>
+            </div>
+
+            <p id="login-error" class="error-texto" role="alert"></p>
+        </form>
+    </div>
+
+    <!-- ============ APLICACIÓN ============ -->
+    <div id="vista-app" class="vista">
+        <header class="barra">
+            <div class="barra-marca">
+                <img src="img/logo.png" alt="">
+                <div>
+                    <strong>Caja Belén</strong>
+                    <span id="barra-usuario"></span>
+                </div>
+                <span id="etiqueta-demo" class="etiqueta-demo" hidden>DEMO</span>
+            </div>
+
+            <nav class="barra-nav">
+                <button type="button" class="nav-btn activo" data-pantalla="caja">🧾 Caja</button>
+                <button type="button" class="nav-btn solo-jefa" data-pantalla="panel">📊 Panel</button>
+            </nav>
+
+            <div class="barra-acciones">
+                <span id="estado-red" class="estado-red" title="Conexión"></span>
+                <button type="button" id="btn-balanza" class="btn-balanza" title="Conectar balanza">
+                    ⚖️ <span id="balanza-texto">Balanza</span>
+                </button>
+                <button type="button" id="btn-cerrar-caja" class="btn btn-borde">Cerrar caja</button>
+                <button type="button" id="btn-salir" class="btn btn-fantasma" title="Salir">Salir</button>
+            </div>
+        </header>
+
+        <!-- ---------- CAJA ---------- -->
+        <main id="pantalla-caja" class="pantalla activa">
+            <section class="catalogo">
+                <div class="buscador">
+                    <span class="buscador-icono" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    </span>
+                    <input type="text" id="buscar" placeholder="Escanea o escribe el nombre del producto..." autocomplete="off" spellcheck="false">
+                    <kbd>Enter</kbd>
+                </div>
+                <div id="chips" class="chips"></div>
+                <div id="resultados" class="resultados" role="listbox"></div>
+            </section>
+
+            <aside class="ticket">
+                <div class="ticket-cabecera">
+                    <h2>Venta actual</h2>
+                    <button type="button" id="btn-vaciar" class="btn-link">Vaciar</button>
+                </div>
+                <ul id="ticket-lista" class="ticket-lista"></ul>
+                <div id="ticket-vacio" class="ticket-vacio">
+                    <span>🛒</span>
+                    <p>Escanea un producto o tócalo en la lista para agregarlo.</p>
+                </div>
+                <div class="ticket-pie">
+                    <div class="ticket-total">
+                        <span>Total</span>
+                        <strong id="ticket-total">$0</strong>
+                    </div>
+                    <button type="button" id="btn-cobrar" class="btn btn-cobrar" disabled>
+                        Cobrar <kbd>F2</kbd>
+                    </button>
+                    <div id="turno-info" class="turno-info"></div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- ---------- PANEL DE LA JEFA ---------- -->
+        <main id="pantalla-panel" class="pantalla">
+            <div class="panel-cabecera">
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab activo" data-tab="resumen">Resumen</button>
+                    <button type="button" class="tab" data-tab="ventas">Ventas</button>
+                    <button type="button" class="tab" data-tab="cierres">Cierres de caja</button>
+                    <button type="button" class="tab" data-tab="stock">Stock</button>
+                    <button type="button" class="tab" data-tab="equipo">Equipo</button>
+                    <button type="button" class="tab" data-tab="ajustes">Balanza</button>
+                </div>
+                <label class="selector-fecha">
+                    <span>Día</span>
+                    <input type="date" id="panel-fecha">
+                </label>
+            </div>
+
+            <!-- Resumen -->
+            <section class="tab-contenido activo" data-tab="resumen">
+                <div class="tarjetas-resumen">
+                    <div class="tarjeta-dato destacada">
+                        <span>Total vendido</span>
+                        <strong id="res-total">$0</strong>
+                        <small id="res-cantidad">0 ventas</small>
+                    </div>
+                    <div class="tarjeta-dato efectivo"><span>💵 Efectivo</span><strong id="res-efectivo">$0</strong></div>
+                    <div class="tarjeta-dato debito"><span>💳 Débito</span><strong id="res-debito">$0</strong></div>
+                    <div class="tarjeta-dato credito"><span>💳 Crédito</span><strong id="res-credito">$0</strong></div>
+                    <div class="tarjeta-dato"><span>Venta promedio</span><strong id="res-promedio">$0</strong></div>
+                </div>
+
+                <div class="panel-columnas">
+                    <div class="caja-panel">
+                        <h3>Cajas abiertas ahora</h3>
+                        <div id="res-turnos" class="lista-turnos"></div>
+                    </div>
+                    <div class="caja-panel">
+                        <h3>Más vendidos del día</h3>
+                        <ol id="res-top" class="lista-top"></ol>
+                    </div>
+                    <div class="caja-panel">
+                        <h3>Stock bajo</h3>
+                        <ul id="res-stock-bajo" class="lista-simple"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ventas -->
+            <section class="tab-contenido" data-tab="ventas">
+                <div class="caja-panel">
+                    <div class="fila-filtros">
+                        <h3>Ventas del día</h3>
+                        <select id="filtro-metodo">
+                            <option value="">Todos los pagos</option>
+                            <option value="efectivo">Efectivo</option>
+                            <option value="debito">Débito</option>
+                            <option value="credito">Crédito</option>
+                        </select>
+                    </div>
+                    <div class="tabla-envoltura">
+                        <table class="tabla">
+                            <thead><tr><th>Hora</th><th>Cajera</th><th>Productos</th><th>Pago</th><th class="num">Total</th><th></th></tr></thead>
+                            <tbody id="tabla-ventas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cierres -->
+            <section class="tab-contenido" data-tab="cierres">
+                <div class="caja-panel">
+                    <h3>Cierres de caja del día</h3>
+                    <div id="lista-cierres" class="lista-cierres"></div>
+                </div>
+            </section>
+
+            <!-- Stock -->
+            <section class="tab-contenido" data-tab="stock">
+                <div class="caja-panel">
+                    <div class="fila-filtros">
+                        <h3>Stock de productos</h3>
+                        <input type="search" id="stock-buscar" placeholder="Buscar producto o código...">
+                        <select id="stock-filtro">
+                            <option value="">Todos</option>
+                            <option value="bajo">Stock bajo</option>
+                            <option value="sin-control">Sin control de stock</option>
+                            <option value="peso">Se venden por kilo</option>
+                        </select>
+                    </div>
+                    <p class="ayuda">Los productos son los mismos del catálogo. Al vender, el stock baja solo. Usa <b>Ingreso</b> cuando llega mercadería y <b>Ajustar</b> para corregir el conteo.</p>
+                    <div class="tabla-envoltura">
+                        <table class="tabla tabla-stock">
+                            <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th><th>Por kilo</th><th></th></tr></thead>
+                            <tbody id="tabla-stock"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Equipo -->
+            <section class="tab-contenido" data-tab="equipo">
+                <div class="caja-panel">
+                    <div class="fila-filtros">
+                        <h3>Personas con acceso a la caja</h3>
+                        <button type="button" id="btn-nuevo-usuario" class="btn btn-primario">+ Agregar cajera</button>
+                    </div>
+                    <div id="lista-usuarios" class="lista-usuarios"></div>
+                </div>
+            </section>
+
+            <!-- Balanza -->
+            <section class="tab-contenido" data-tab="ajustes">
+                <div class="caja-panel ajustes">
+                    <h3>Balanza</h3>
+                    <p class="ayuda"><b>Balanza conectada por cable:</b> en la caja toca <b>⚖️ Balanza</b> y elige el puerto. El peso aparece solo al agregar un producto por kilo (funciona en Chrome o Edge del computador).</p>
+                    <label>Velocidad de la balanza (baudios)
+                        <select id="cfg-baudios">
+                            <option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option>
+                        </select>
+                    </label>
+                    <hr>
+                    <p class="ayuda"><b>Balanza etiquetadora:</b> imprime una etiqueta con código de barras que empieza con <b>2</b>. Al escanearla, la caja lee el producto y el peso (o el precio). Para que reconozca el producto, en <b>Stock</b> anota su <b>código de balanza (PLU)</b>.</p>
+                    <label>La etiqueta trae
+                        <select id="cfg-modo">
+                            <option value="peso">El peso (en gramos)</option>
+                            <option value="precio">El precio a pagar</option>
+                        </select>
+                    </label>
+                    <div class="fila-campos">
+                        <label>PLU empieza en la posición <input type="number" id="cfg-plu-inicio" min="1" max="12"></label>
+                        <label>Largo del PLU <input type="number" id="cfg-plu-largo" min="1" max="6"></label>
+                        <label>Valor empieza en la posición <input type="number" id="cfg-valor-inicio" min="1" max="12"></label>
+                        <label>Largo del valor <input type="number" id="cfg-valor-largo" min="1" max="6"></label>
+                    </div>
+                    <label>Probar un código
+                        <input type="text" id="cfg-probar" placeholder="Escanea una etiqueta de la balanza">
+                    </label>
+                    <p id="cfg-resultado" class="ayuda"></p>
+                    <button type="button" id="btn-guardar-config" class="btn btn-primario">Guardar</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ============ VENTANAS ============ -->
+
+    <!-- Abrir caja -->
+    <div id="modal-abrir" class="modal" role="dialog" aria-modal="true" aria-labelledby="abrir-titulo">
+        <form class="modal-caja" id="form-abrir">
+            <h2 id="abrir-titulo">Abrir caja</h2>
+            <p class="ayuda">¿Con cuánto dinero en efectivo (sencillo) empieza la caja?</p>
+            <label class="campo-dinero">
+                <span>$</span>
+                <input type="text" inputmode="numeric" id="abrir-monto" autofocus placeholder="0">
+            </label>
+            <button type="submit" class="btn btn-primario btn-grande">Abrir caja y empezar a vender</button>
+        </form>
+    </div>
+
+    <!-- Ingresar peso -->
+    <div id="modal-peso" class="modal" role="dialog" aria-modal="true" aria-labelledby="peso-titulo">
+        <form class="modal-caja" id="form-peso">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-peso" aria-label="Cerrar">&times;</button>
+            <h2 id="peso-titulo">Peso</h2>
+            <p id="peso-producto" class="peso-producto"></p>
+            <div id="peso-vivo" class="peso-vivo" hidden>
+                <span>Balanza</span>
+                <strong id="peso-vivo-valor">0,000 kg</strong>
+                <button type="button" id="btn-usar-balanza" class="btn btn-secundario">Usar este peso</button>
+            </div>
+            <label class="campo-dinero">
+                <input type="text" inputmode="numeric" id="peso-gramos" autofocus placeholder="0">
+                <span>gramos</span>
+            </label>
+            <p class="peso-calculo" id="peso-calculo">$0</p>
+            <button type="submit" class="btn btn-primario btn-grande">Agregar</button>
+        </form>
+    </div>
+
+    <!-- Cobrar -->
+    <div id="modal-cobrar" class="modal" role="dialog" aria-modal="true" aria-labelledby="cobrar-titulo">
+        <form class="modal-caja modal-cobrar" id="form-cobrar">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-cobrar" aria-label="Cerrar">&times;</button>
+            <h2 id="cobrar-titulo">Cobrar</h2>
+            <div class="cobrar-total"><span>Total a pagar</span><strong id="cobrar-total">$0</strong></div>
+            <div class="metodos" role="radiogroup">
+                <button type="button" class="metodo activo" data-metodo="efectivo"><span>💵</span>Efectivo<kbd>1</kbd></button>
+                <button type="button" class="metodo" data-metodo="debito"><span>💳</span>Débito<kbd>2</kbd></button>
+                <button type="button" class="metodo" data-metodo="credito"><span>💳</span>Crédito<kbd>3</kbd></button>
+            </div>
+            <div id="cobrar-efectivo">
+                <label class="campo-dinero">
+                    <span>Recibe $</span>
+                    <input type="text" inputmode="numeric" id="cobrar-recibido" placeholder="Monto exacto">
+                </label>
+                <div id="cobrar-billetes" class="billetes"></div>
+                <div id="cobrar-vuelto" class="vuelto"></div>
+            </div>
+            <p id="cobrar-tarjeta" class="ayuda" hidden>Pasa la tarjeta por la máquina y confirma cuando salga aprobada.</p>
+            <button type="submit" id="btn-confirmar-venta" class="btn btn-cobrar btn-grande">Confirmar venta <kbd>Enter</kbd></button>
+        </form>
+    </div>
+
+    <!-- Venta lista -->
+    <div id="modal-listo" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-caja modal-listo">
+            <div class="listo-check">✓</div>
+            <h2>Venta registrada</h2>
+            <p id="listo-detalle"></p>
+            <div id="listo-vuelto" class="listo-vuelto"></div>
+            <button type="button" id="btn-listo" class="btn btn-primario btn-grande">Siguiente cliente <kbd>Enter</kbd></button>
+        </div>
+    </div>
+
+    <!-- Cierre de caja -->
+    <div id="modal-cierre" class="modal" role="dialog" aria-modal="true" aria-labelledby="cierre-titulo">
+        <form class="modal-caja modal-cierre" id="form-cierre">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-cierre" aria-label="Cerrar">&times;</button>
+            <h2 id="cierre-titulo">Cerrar caja</h2>
+            <p id="cierre-sub" class="ayuda"></p>
+            <table class="tabla-cierre">
+                <tbody>
+                    <tr><td>Efectivo inicial</td><td id="cierre-inicial" class="num"></td></tr>
+                    <tr><td>Ventas en efectivo</td><td id="cierre-efectivo" class="num"></td></tr>
+                    <tr><td>Ventas con débito</td><td id="cierre-debito" class="num"></td></tr>
+                    <tr><td>Ventas con crédito</td><td id="cierre-credito" class="num"></td></tr>
+                    <tr class="fila-total"><td>Total vendido (<span id="cierre-cantidad">0</span> ventas)</td><td id="cierre-total" class="num"></td></tr>
+                    <tr class="fila-esperado"><td>Efectivo que debería haber en la caja</td><td id="cierre-esperado" class="num"></td></tr>
+                </tbody>
+            </table>
+
+            <h3>Cuadre</h3>
+            <label class="campo-cuadre">Efectivo contado en la caja
+                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-contado" required autofocus></span>
+                <em id="cierre-dif-efectivo" class="diferencia"></em>
+            </label>
+            <label class="campo-cuadre">Total débito según la máquina
+                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-debito" placeholder="opcional"></span>
+                <em id="cierre-dif-debito" class="diferencia"></em>
+            </label>
+            <label class="campo-cuadre">Total crédito según la máquina
+                <span class="campo-dinero"><span>$</span><input type="text" inputmode="numeric" id="cierre-maq-credito" placeholder="opcional"></span>
+                <em id="cierre-dif-credito" class="diferencia"></em>
+            </label>
+            <label>Notas
+                <textarea id="cierre-notas" rows="2" placeholder="Ej: se pagó al proveedor de bebidas $10.000 con dinero de la caja"></textarea>
+            </label>
+            <button type="submit" class="btn btn-primario btn-grande">Confirmar cierre</button>
+        </form>
+    </div>
+
+    <!-- Movimiento de stock -->
+    <div id="modal-stock" class="modal" role="dialog" aria-modal="true" aria-labelledby="stock-titulo">
+        <form class="modal-caja" id="form-stock">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-stock" aria-label="Cerrar">&times;</button>
+            <h2 id="stock-titulo">Stock</h2>
+            <p id="stock-producto" class="peso-producto"></p>
+            <div class="metodos dos">
+                <button type="button" class="metodo activo" data-tipo="ingreso">📦 Ingreso<small>Llegó mercadería</small></button>
+                <button type="button" class="metodo" data-tipo="ajuste">✏️ Ajustar<small>Corregir el conteo</small></button>
+            </div>
+            <label><span id="stock-etiqueta">Cantidad que llegó</span>
+                <input type="text" inputmode="decimal" id="stock-cantidad" autofocus>
+            </label>
+            <p id="stock-resultado" class="ayuda"></p>
+            <hr>
+            <div class="fila-campos">
+                <label>Avisar con stock bajo de <input type="number" id="stock-minimo" min="0" step="any"></label>
+                <label>Código de balanza (PLU) <input type="text" id="stock-plu" inputmode="numeric" maxlength="6"></label>
+            </div>
+            <label class="check"><input type="checkbox" id="stock-por-peso"> Se vende por kilo (el precio es por kilo)</label>
+            <button type="submit" class="btn btn-primario btn-grande">Guardar</button>
+        </form>
+    </div>
+
+    <!-- Nueva cajera -->
+    <div id="modal-usuario" class="modal" role="dialog" aria-modal="true" aria-labelledby="usuario-titulo">
+        <form class="modal-caja" id="form-usuario">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-usuario" aria-label="Cerrar">&times;</button>
+            <h2 id="usuario-titulo">Agregar persona</h2>
+            <label>Nombre <input type="text" id="usuario-nombre" required autofocus></label>
+            <label>Correo (con este entra) <input type="email" id="usuario-email" required></label>
+            <label>Contraseña (mínimo 6 caracteres) <input type="text" id="usuario-clave" required minlength="6" autocomplete="new-password"></label>
+            <label>Rol
+                <select id="usuario-rol">
+                    <option value="cajera">Cajera: vende y cierra su caja</option>
+                    <option value="jefa">Jefa: además ve el panel completo</option>
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primario btn-grande">Crear cuenta</button>
+        </form>
+    </div>
+
+    <!-- Detalle de una venta -->
+    <div id="modal-venta" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-caja">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-venta" aria-label="Cerrar">&times;</button>
+            <div id="venta-detalle"></div>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

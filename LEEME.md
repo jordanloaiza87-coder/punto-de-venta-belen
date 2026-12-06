@@ -1,0 +1,49 @@
+# Caja Belén — punto de venta
+
+Sistema de caja para Panadería Belén. Es un proyecto aparte del catálogo de precios, pero usa **la misma base de datos de Firebase**: los productos, precios, códigos de barra y stock son los mismos en los dos.
+
+- **Cajeras:** venden con el lector de códigos, cobran en efectivo, débito o crédito y cierran su caja.
+- **Jefa:** además ve desde cualquier lugar el panel con ventas del día, cajas abiertas, cierres con diferencias, stock y equipo.
+
+## Probarlo sin tocar datos reales
+
+Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`) o toca **"Practicar en modo demostración"**. Todo se guarda solo en ese equipo. Sirve para enseñarles a las cajeras.
+
+## Puesta en marcha (una sola vez)
+
+1. **Reglas de seguridad de Firebase.** En la consola de Firebase → *Firestore Database* → *Reglas*, reemplaza el contenido por el del archivo [`firestore.rules`](firestore.rules) y toca **Publicar**. Sin esto, la caja no puede guardar ventas.
+   - Mantiene el catálogo igual que antes: cualquiera ve los precios y solo personas con cuenta los editan.
+2. **Primera cuenta = jefa.** La primera persona que entra a la caja con una cuenta del admin del catálogo queda registrada como **jefa**.
+3. **Cuentas de las cajeras.** La jefa entra a **Panel → Equipo → + Agregar cajera** y crea un correo y contraseña para cada una.
+4. **Stock.** En **Panel → Stock** anota el stock de cada producto (botón *Stock* → *Ajustar*). Desde ahí cada venta lo descuenta sola. Los productos sin stock anotado se venden igual, solo que no se controlan.
+5. **Pan, frutas y verduras por kilo.** En **Panel → Stock**, en cada producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
+
+## Balanza
+
+La caja acepta tres formas de pesar:
+
+| Forma | Qué se necesita | Cómo funciona |
+|---|---|---|
+| **A mano** | Nada | Al elegir un producto por kilo, la cajera escribe los gramos que marca la balanza. |
+| **Balanza conectada al PC** | Balanza con salida de datos (RS-232 o USB) y Chrome o Edge | Botón **⚖️ Balanza** en la barra → elegir el puerto. El peso aparece solo al agregar el producto. Velocidad en *Panel → Balanza*. |
+| **Balanza etiquetadora** | Balanza que imprime etiquetas con código de barras | La etiqueta (empieza con 2) se escanea como cualquier producto y trae el peso o el precio. Cada producto necesita su **código de balanza (PLU)** en *Panel → Stock*. El formato se ajusta y se prueba en *Panel → Balanza*. |
+
+## Atajos de la caja
+
+- **Enter**: agrega el producto escaneado o el elegido en la lista.
+- **Flechas ↑ ↓**: eligen en la lista.
+- **3\*** antes del código: vende 3 unidades (por ejemplo `3*7801610001196`).
+- **F2**: cobrar. En la ventana de cobro, **1 / 2 / 3** eligen efectivo, débito o crédito.
+- **Esc**: cierra la ventana abierta.
+
+## Sin internet
+
+Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equipo y se envían solas cuando vuelve la conexión (la barra muestra "Sin internet").
+
+## Archivos
+
+- `index.html` — todas las pantallas.
+- `js/datos.js` — conexión con Firebase y modo demostración.
+- `js/caja.js` — venta y cobro. `js/cierre.js` — cierre de caja. `js/panel.js` — panel de la jefa.
+- `js/balanza.js` — lectura de balanza y etiquetas. `js/config.js` — conexión y valores por defecto.
+- `css/estilos.css` — diseño.
