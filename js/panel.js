@@ -35,7 +35,7 @@ export function mostrarPanel() {
         iniciado = true;
         $('#panel-fecha').value = fechaInput(diaSeleccionado);
         suscribirDia();
-        subs.turnos = estado.api.escucharTurnosAbiertos((lista) => { turnosAbiertos = lista; pintarTurnos(); });
+        subs.turnos = estado.api.escucharTurnosAbiertos((lista) => { turnosAbiertos = lista; pintarTurnos(); pintarCierres(); });
         subs.usuarios = estado.api.escucharUsuarios((lista) => { usuarios = lista; pintarUsuarios(); });
         cargarAjustes();
     }
@@ -158,33 +158,105 @@ function difHtml(valor) {
     return valor > 0 ? `<span class="dif sobra">Sobran ${pesos(valor)}</span>` : `<span class="dif falta">Faltan ${pesos(-valor)}</span>`;
 }
 
+const totalDe = (t) => t.totales.efectivo + t.totales.debito + t.totales.credito;
+
+// Tarjeta de una caja: cerrada (con su cuadre) o todavía abierta
+function tarjetaCaja(c) {
+    const abierta = c.estado !== 'cerrado';
+    const encabezado = `
+        <header>
+            <div>
+                <b>Caja ${c.caja || 1}</b>${abierta ? ' <span class="en-curso">En curso, sin cerrar</span>' : ''}
+                <small>${esc(c.cajeraNombre)} · de ${hora(c.abiertoTs)} a ${abierta ? 'ahora' : hora(c.cerradoTs)}${c.cerradoPor && c.cerradoPor !== c.cajeraNombre ? ' · cerró ' + esc(c.cerradoPor) : ''}</small>
+            </div>
+            <strong>${pesos(totalDe(c))}</strong>
+        </header>
+        <div class="cierre-grid">
+            <div><span>Ventas</span><b>${c.ventas}</b></div>
+            <div><span>💵 Efectivo</span><b>${pesos(c.totales.efectivo)}</b></div>
+            <div><span>💳 Débito</span><b>${pesos(c.totales.debito)}</b></div>
+            <div><span>💳 Crédito</span><b>${pesos(c.totales.credito)}</b></div>
+        </div>`;
+    if (abierta) {
+        return `<article class="cierre-card abierta">${encabezado}
+            <p class="ayuda">Efectivo que debería haber ahora: inicial ${pesos(c.montoInicial)} + ventas = <b>${pesos(c.montoInicial + c.totales.efectivo)}</b></p>
+        </article>`;
+    }
+    return `<article class="cierre-card ${c.diferenciaEfectivo === 0 ? '' : 'con-diferencia'}">${encabezado}
+        <table class="tabla-cuadre">
+            <tr><td>Efectivo: inicial ${pesos(c.montoInicial)} + ventas = debía haber <b>${pesos(c.efectivoEsperado)}</b>, se contó <b>${pesos(c.efectivoContado)}</b></td><td>${difHtml(c.diferenciaEfectivo)}</td></tr>
+            <tr><td>Débito según máquina${c.maquinaDebito != null ? ': ' + pesos(c.maquinaDebito) : ' (no anotado)'}</td><td>${difHtml(c.diferenciaDebito)}</td></tr>
+            <tr><td>Crédito según máquina${c.maquinaCredito != null ? ': ' + pesos(c.maquinaCredito) : ' (no anotado)'}</td><td>${difHtml(c.diferenciaCredito)}</td></tr>
+        </table>
+        ${c.notas ? `<p class="cierre-notas">📝 ${esc(c.notas)}</p>` : ''}
+    </article>`;
+}
+
+// Suma de varias cajas: ventas, montos por medio de pago y diferencia de efectivo de las ya cerradas
+function sumarCajas(lista) {
+    const s = { ventas: 0, ...totalesVacios(), total: 0, diferencia: 0, cerradas: 0 };
+    lista.forEach(c => {
+        s.ventas += c.ventas;
+        s.efectivo += c.totales.efectivo;
+        s.debito += c.totales.debito;
+        s.credito += c.totales.credito;
+        if (c.estado === 'cerrado') { s.cerradas++; s.diferencia += c.diferenciaEfectivo || 0; }
+    });
+    s.total = s.efectivo + s.debito + s.credito;
+    return s;
+}
+
+function resumenHtml(s, clase) {
+    return `<div class="resumen-turno ${clase || ''}">
+        <div><span>Ventas</span><b>${s.ventas}</b></div>
+        <div><span>💵 Efectivo</span><b>${pesos(s.efectivo)}</b></div>
+        <div><span>💳 Débito</span><b>${pesos(s.debito)}</b></div>
+        <div><span>💳 Crédito</span><b>${pesos(s.credito)}</b></div>
+        <div class="resumen-total"><span>Total</span><b>${pesos(s.total)}</b></div>
+        <div><span>Cuadre efectivo</span>${s.cerradas ? difHtml(s.diferencia) : '<span class="dif-na">sin cierres</span>'}</div>
+    </div>`;
+}
+
 function pintarCierres() {
     $('#titulo-cierres').textContent = `Cierres de caja · ${fechaLarga(diaSeleccionado)}`;
-    $('#lista-cierres').innerHTML = cierres.length
-        ? [...cierres].sort((a, b) => a.abiertoTs - b.abiertoTs || (a.caja || 1) - (b.caja || 1)).map(c => `
-            <article class="cierre-card ${c.diferenciaEfectivo === 0 ? '' : 'con-diferencia'}">
-                <header>
-                    <div>
-                        <b>${esc(textoCaja(c))}</b>
-                        <span class="cierre-dia">📅 ${esc(fechaLarga(c.abiertoTs))}</span>
-                        <small>${esc(c.cajeraNombre)} · de ${hora(c.abiertoTs)} a ${hora(c.cerradoTs)}${c.cerradoPor && c.cerradoPor !== c.cajeraNombre ? ' · cerró ' + esc(c.cerradoPor) : ''}</small>
-                    </div>
-                    <strong>${pesos(c.totalVendido)}</strong>
-                </header>
-                <div class="cierre-grid">
-                    <div><span>Ventas</span><b>${c.ventas}</b></div>
-                    <div><span>💵 Efectivo</span><b>${pesos(c.totales.efectivo)}</b></div>
-                    <div><span>💳 Débito</span><b>${pesos(c.totales.debito)}</b></div>
-                    <div><span>💳 Crédito</span><b>${pesos(c.totales.credito)}</b></div>
-                </div>
-                <table class="tabla-cuadre">
-                    <tr><td>Efectivo: inicial ${pesos(c.montoInicial)} + ventas = debía haber <b>${pesos(c.efectivoEsperado)}</b>, se contó <b>${pesos(c.efectivoContado)}</b></td><td>${difHtml(c.diferenciaEfectivo)}</td></tr>
-                    <tr><td>Débito según máquina${c.maquinaDebito != null ? ': ' + pesos(c.maquinaDebito) : ' (no anotado)'}</td><td>${difHtml(c.diferenciaDebito)}</td></tr>
-                    <tr><td>Crédito según máquina${c.maquinaCredito != null ? ': ' + pesos(c.maquinaCredito) : ' (no anotado)'}</td><td>${difHtml(c.diferenciaCredito)}</td></tr>
-                </table>
-                ${c.notas ? `<p class="cierre-notas">📝 ${esc(c.notas)}</p>` : ''}
-            </article>`).join('')
-        : '<p class="vacio">No hay cierres de caja este día.</p>';
+    const desde = diaSeleccionado, hasta = diaSeleccionado + DIA;
+    // Cajas cerradas de ese día + las que siguen abiertas desde ese día
+    const delDia = [
+        ...cierres,
+        ...turnosAbiertos.filter(t => t.abiertoTs >= desde && t.abiertoTs < hasta)
+    ].sort((a, b) => (a.caja || 1) - (b.caja || 1) || a.abiertoTs - b.abiertoTs);
+
+    if (!delDia.length) {
+        $('#lista-cierres').innerHTML = '<p class="vacio">No hubo cajas abiertas este día.</p>';
+        return;
+    }
+
+    const turnos = [
+        { clave: 'mañana', titulo: '🌅 Turno mañana' },
+        { clave: 'tarde', titulo: '🌇 Turno tarde' },
+        { clave: '', titulo: 'Sin turno indicado' }
+    ];
+    const secciones = turnos.map(({ clave, titulo }) => {
+        const cajas = delDia.filter(c => (c.jornada || '') === clave);
+        if (!cajas.length) return clave ? `
+            <section class="bloque-turno vacio-turno">
+                <h4>${titulo}</h4>
+                <p class="vacio">No se abrió caja en este turno.</p>
+            </section>` : '';
+        return `
+            <section class="bloque-turno">
+                <h4>${titulo}</h4>
+                ${resumenHtml(sumarCajas(cajas))}
+                <div class="cajas-turno">${cajas.map(tarjetaCaja).join('')}</div>
+            </section>`;
+    }).join('');
+
+    $('#lista-cierres').innerHTML = `
+        <section class="bloque-dia">
+            <h4>Total del día (las dos cajas, mañana y tarde)</h4>
+            ${resumenHtml(sumarCajas(delDia), 'dia')}
+        </section>
+        ${secciones}`;
 }
 
 // ---------- Stock ----------

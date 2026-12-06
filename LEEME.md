@@ -23,7 +23,8 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
 - Hay **dos cajas**: la **Caja 1** (principal) y la **Caja 2**.
 - La **Caja 2 se habilita solo cuando la Caja 1 ya está abierta** con su monto inicial. Una misma caja no se puede abrir dos veces a la vez.
 - El **turno** (mañana o tarde) se elige al abrir la **Caja 1** (antes de las 14:00 se propone mañana). La **Caja 2** no lo pregunta: trabaja en el mismo turno de la Caja 1.
-- Cada venta queda registrada con su caja, y cada cierre muestra la caja, el turno y el día.
+- Cada venta queda registrada con su caja.
+- En **Panel → Cierres de caja** se ve el total del día y luego el **turno mañana** y el **turno tarde**, cada uno con el total de las dos cajas y el cuadre de cada caja (las que siguen abiertas aparecen como *En curso*).
 
 ## Balanza
 
