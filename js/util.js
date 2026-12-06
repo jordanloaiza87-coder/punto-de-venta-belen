@@ -86,11 +86,12 @@ export function totalesVacios() {
     return { efectivo: 0, debito: 0, credito: 0 };
 }
 
-// Foto del producto en tamaño liviano (misma optimización que usa el catálogo)
-export function urlImagen(url, ancho = 240) {
+// Foto del producto: exactamente la misma dirección que usa el catálogo de precios
+// (campo "imagen" del producto, optimizada a 400 px), así es la misma foto y se comparte la memoria del navegador
+export function urlImagen(url) {
     if (!url || typeof url !== 'string') return '';
     if (url.startsWith('data:') || !url.startsWith('http')) return url;
-    return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${ancho}&q=75&output=webp`;
+    return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=400&q=78&output=webp`;
 }
 
 // <img> con respaldo: si falla la versión liviana usa la original, y si también falla muestra la inicial
@@ -98,7 +99,7 @@ export function imagenHtml(url, nombre, clase, tam = 48) {
     const inicial = esc((nombre || '?').trim().charAt(0).toUpperCase());
     const medida = `width="${tam}" height="${tam}" style="width:${tam}px;height:${tam}px;object-fit:cover"`;
     if (!url) return `<span class="${clase} sin-foto" style="width:${tam}px;height:${tam}px">${inicial}</span>`;
-    return `<img class="${clase}" ${medida} src="${esc(urlImagen(url, tam * 2))}" data-original="${esc(url)}" data-inicial="${inicial}" alt="" loading="lazy" decoding="async"
+    return `<img class="${clase}" ${medida} src="${esc(urlImagen(url))}" data-original="${esc(url)}" data-inicial="${inicial}" alt="" loading="lazy" decoding="async"
         onerror="if(this.dataset.original && this.src !== this.dataset.original){this.src=this.dataset.original;}else{const s=document.createElement('span');s.className=this.className+' sin-foto';s.textContent=this.dataset.inicial;this.replaceWith(s);}">`;
 }
 
