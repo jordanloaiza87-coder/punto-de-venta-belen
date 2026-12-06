@@ -305,9 +305,6 @@ function pintarCierres() {
 }
 
 // ---------- Stock ----------
-let productoEditando = null;
-let tipoMovimiento = 'ingreso';
-
 function pintarStock() {
     const q = normalizar($('#stock-buscar').value);
     const filtro = $('#stock-filtro').value;
@@ -319,96 +316,18 @@ function pintarStock() {
     $('#tabla-stock').innerHTML = lista.length
         ? lista.map(p => {
             const clase = p.stock === null ? 'sin' : p.stock <= 0 ? 'rojo' : p.stock <= minimoDe(p) ? 'naranjo' : 'verde';
-            const stockTxt = p.stock === null ? 'No se controla' : (p.porPeso ? kg(p.stock) : p.stock);
+            const stockTxt = p.stock === null ? 'Sin stock anotado' : (p.porPeso ? kg(p.stock) : p.stock);
             return `<tr>
                 <td><b>${esc(p.nombre)}</b>${p.plu ? `<small class="plu">PLU ${esc(p.plu)}</small>` : ''}</td>
                 <td><small>${esc(p.categoria)}</small></td>
                 <td class="num">${p.precio == null ? '—' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}</td>
                 <td class="num"><span class="stock-pill ${clase}">${stockTxt}</span></td>
                 <td>${p.porPeso ? 'Sí' : ''}</td>
-                <td><button type="button" class="btn btn-borde btn-chico" data-stock="${esc(p.id)}">Stock</button></td>
             </tr>`;
         }).join('')
-        : '<tr><td colspan="6" class="vacio">No hay productos para mostrar.</td></tr>';
+        : '<tr><td colspan="5" class="vacio">No hay productos para mostrar.</td></tr>';
 }
 
-function abrirStock(id) {
-    const p = estado.porId[id];
-    if (!p) return;
-    productoEditando = p;
-    $('#stock-titulo').textContent = p.nombre;
-    $('#stock-producto').textContent = p.stock === null
-        ? 'Este producto todavía no lleva control de stock. Anota cuántos hay para empezar.'
-        : `Stock actual: ${p.porPeso ? kg(p.stock) : p.stock}`;
-    $('#stock-cantidad').value = '';
-    $('#stock-minimo').value = p.stockMinimo != null ? p.stockMinimo : '';
-    $('#stock-minimo').placeholder = String(STOCK_MINIMO_POR_DEFECTO);
-    $('#stock-plu').value = p.plu || '';
-    $('#stock-por-peso').checked = p.porPeso;
-    elegirTipo(p.stock === null ? 'ajuste' : 'ingreso');
-    abrirModal('modal-stock');
-}
-
-function elegirTipo(tipo) {
-    tipoMovimiento = tipo;
-    $$('#modal-stock .metodo').forEach(b => b.classList.toggle('activo', b.dataset.tipo === tipo));
-    const porKilo = $('#stock-por-peso').checked;
-    $('#stock-etiqueta').textContent = tipo === 'ingreso'
-        ? `Cantidad que llegó${porKilo ? ' (kg)' : ''}`
-        : `Cantidad real contada${porKilo ? ' (kg)' : ''}`;
-    previsualizarStock();
-}
-
-function cantidadIngresada() {
-    const v = parseStock($('#stock-cantidad').value);
-    return v;
-}
-
-function previsualizarStock() {
-    const p = productoEditando;
-    if (!p) return;
-    const cant = cantidadIngresada();
-    if (cant == null) { $('#stock-resultado').textContent = ''; return; }
-    const actual = p.stock || 0;
-    const nuevo = tipoMovimiento === 'ingreso' ? actual + cant : cant;
-    $('#stock-resultado').textContent = `Quedará con ${Math.round(nuevo * 1000) / 1000}`;
-}
-
-async function guardarStock(e) {
-    e.preventDefault();
-    const p = productoEditando;
-    if (!p) return;
-    try {
-        const cambios = {};
-        const minimo = $('#stock-minimo').value === '' ? null : (Number($('#stock-minimo').value) || 0);
-        if (minimo !== p.stockMinimo) cambios.stockMinimo = minimo;
-        const plu = $('#stock-plu').value.trim();
-        if (plu !== (p.plu || '')) {
-            const otro = plu && estado.porPlu[String(Number(plu))];
-            if (otro && otro.id !== p.id) { aviso(`El PLU ${plu} ya lo usa "${otro.nombre}"`, 'error'); return; }
-            cambios.plu = plu;
-        }
-        const porPeso = $('#stock-por-peso').checked;
-        if (porPeso !== p.porPeso) cambios.ventaPorPeso = porPeso;
-        if (Object.keys(cambios).length) await estado.api.actualizarProducto(p.id, cambios);
-
-        const cant = cantidadIngresada();
-        if (cant != null) {
-            const actual = p.stock || 0;
-            const cambio = tipoMovimiento === 'ingreso' ? cant : cant - actual;
-            if (cambio !== 0 || p.stock === null) {
-                // si el producto aún no tenía control de stock, la cantidad pasa a ser su stock inicial
-                await estado.api.moverStock(p, p.stock === null ? cant : cambio,
-                    tipoMovimiento === 'ingreso' ? 'ingreso' : 'ajuste', estado.usuario);
-            }
-        }
-        cerrarModal('modal-stock');
-        aviso('Guardado');
-    } catch (err) {
-        console.error(err);
-        aviso('No se pudo guardar: ' + (err.code || err.message), 'error');
-    }
-}
 
 // ---------- Equipo ----------
 function pintarUsuarios() {
@@ -482,16 +401,6 @@ export function iniciarPanel() {
 
     $('#stock-buscar').addEventListener('input', pintarStock);
     $('#stock-filtro').addEventListener('change', pintarStock);
-    $('#tabla-stock').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-stock]');
-        if (b) abrirStock(b.dataset.stock);
-    });
-    $$('#modal-stock .metodo').forEach(b => b.addEventListener('click', () => elegirTipo(b.dataset.tipo)));
-    soloNumeros($('#stock-cantidad'));
-    soloNumeros($('#stock-minimo'));
-    $('#stock-cantidad').addEventListener('input', previsualizarStock);
-    $('#stock-por-peso').addEventListener('change', () => elegirTipo(tipoMovimiento));
-    $('#form-stock').addEventListener('submit', guardarStock);
 
     // Equipo
     $('#btn-nuevo-usuario').addEventListener('click', () => {

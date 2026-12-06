@@ -15,8 +15,8 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
    - Mantiene el catálogo igual que antes: cualquiera ve los precios y solo personas con cuenta los editan.
 2. **Primera cuenta = jefa.** La primera persona que entra a la caja con una cuenta del admin del catálogo queda registrada como **jefa**.
 3. **Cuentas de las cajeras.** La jefa entra a **Panel → Equipo → + Agregar cajera** y crea un correo y contraseña para cada una.
-4. **Stock.** En **Panel → Stock** anota el stock de cada producto (botón *Stock* → *Ajustar*). Desde ahí cada venta lo descuenta sola. Los productos sin stock anotado se venden igual, solo que no se controlan.
-5. **Pan, frutas y verduras por kilo.** En **Panel → Stock**, en cada producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
+4. **Stock.** Se anota y corrige **solo en la aplicación del catálogo**: en *Agregar / Editar Producto* (campo Stock, obligatorio) o en *Agregar Stock* desde el celular. Cada venta lo descuenta sola. En la caja, *Panel → Stock* es solo para consultar.
+5. **Pan, frutas y verduras por kilo.** En el admin del catálogo, al agregar o editar el producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
 
 ## Cajas y turnos
 
@@ -34,14 +34,14 @@ La caja acepta tres formas de pesar:
 |---|---|---|
 | **A mano** | Nada | Al elegir un producto por kilo, la cajera escribe los gramos que marca la balanza. |
 | **Balanza conectada al PC** | Balanza con salida de datos (RS-232 o USB) y Chrome o Edge | Botón **Balanza** en la barra → elegir el puerto. El peso aparece solo al agregar el producto. Velocidad en *Panel → Balanza*. |
-| **Balanza etiquetadora** | Balanza que imprime etiquetas con código de barras | La etiqueta (empieza con 2) se escanea como cualquier producto y trae el peso o el precio. Cada producto necesita su **código de balanza (PLU)** en *Panel → Stock*. El formato se ajusta y se prueba en *Panel → Balanza*. |
+| **Balanza etiquetadora** | Balanza que imprime etiquetas con código de barras | La etiqueta (empieza con 2) se escanea como cualquier producto y trae el peso o el precio. Cada producto necesita su **código de balanza (PLU)**, que se anota en el admin del catálogo (Agregar / Editar Producto). El formato se ajusta y se prueba en *Panel → Balanza*. |
 
 ## Atajos de la caja
 
 - **Enter**: agrega el producto escaneado o el elegido en la lista.
 - **Flechas ↑ ↓**: eligen en la lista.
 - **3\*** antes del código: vende 3 unidades (por ejemplo `3*7801610001196`).
-- **Sin stock**: la caja no deja vender más unidades (o kilos) de las que hay en stock. Los productos que aparecen "Sin stock" o "Sin stock anotado" no se pueden agregar hasta que se les anote stock desde el admin (editar producto o Agregar Stock en el celular) o en Panel → Stock.
+- **Sin stock**: la caja no deja vender más unidades (o kilos) de las que hay en stock. Los productos que aparecen "Sin stock" o "Sin stock anotado" no se pueden agregar hasta que se les anote stock desde el admin del catálogo (editar producto o Agregar Stock en el celular).
 - **Código no registrado**: si se escanea un código que ningún producto tiene, la caja pide elegir el producto. Se puede guardar el código en ese producto (queda también en el catálogo) o solo venderlo esa vez.
 - **F2**: cobrar. En la ventana de cobro, **1 / 2** eligen efectivo o débito.
 - **Esc**: cierra la ventana abierta.

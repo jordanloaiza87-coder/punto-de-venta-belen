@@ -49,7 +49,7 @@ export function validarApertura(caja, abiertas) {
         return `La Caja ${caja} ya está abierta por ${t.cajeraNombre}.`;
     }
     if (caja === 2 && !abiertas.some(t => (t.caja || 1) === 1)) {
-        return 'La Caja 2 se habilita cuando la Caja 1 esté abierta con su monto inicial.';
+        return 'La Caja 2 está esperando que la Caja 1 se abra con su monto inicial.';
     }
     return null;
 }

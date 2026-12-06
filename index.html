@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=4">
+    <link rel="stylesheet" href="css/estilos.css?v=5">
 </head>
 <body>
 
@@ -195,14 +195,14 @@
                         <select id="stock-filtro">
                             <option value="">Todos</option>
                             <option value="bajo">Stock bajo</option>
-                            <option value="sin-control">Sin control de stock</option>
+                            <option value="sin-control">Sin stock anotado</option>
                             <option value="peso">Se venden por kilo</option>
                         </select>
                     </div>
-                    <p class="ayuda">Los productos son los mismos del catálogo. Al vender, el stock baja solo. Usa <b>Ingreso</b> cuando llega mercadería y <b>Ajustar</b> para corregir el conteo.</p>
+                    <p class="ayuda">Solo para consultar. El stock baja solo con cada venta y se agrega o corrige en la <b>aplicación del catálogo</b>: <b>Agregar / Editar Producto</b> o <b>Agregar Stock</b> desde el celular.</p>
                     <div class="tabla-envoltura">
                         <table class="tabla tabla-stock">
-                            <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th><th>Por kilo</th><th></th></tr></thead>
+                            <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th><th>Por kilo</th></tr></thead>
                             <tbody id="tabla-stock"></tbody>
                         </table>
                     </div>
@@ -231,7 +231,7 @@
                         </select>
                     </label>
                     <hr>
-                    <p class="ayuda"><b>Balanza etiquetadora:</b> imprime una etiqueta con código de barras que empieza con <b>2</b>. Al escanearla, la caja lee el producto y el peso (o el precio). Para que reconozca el producto, en <b>Stock</b> anota su <b>código de balanza (PLU)</b>.</p>
+                    <p class="ayuda"><b>Balanza etiquetadora:</b> imprime una etiqueta con código de barras que empieza con <b>2</b>. Al escanearla, la caja lee el producto y el peso (o el precio). Para que reconozca el producto, anota su <b>código de balanza (PLU)</b> en el admin del catálogo (Agregar / Editar Producto).</p>
                     <label>La etiqueta trae
                         <select id="cfg-modo">
                             <option value="peso">El peso (en gramos)</option>
@@ -265,7 +265,7 @@
             <span class="etiqueta-grupo">Caja</span>
             <div class="metodos dos" id="abrir-cajas">
                 <button type="button" class="metodo" data-caja="1">Caja 1<small>Principal</small></button>
-                <button type="button" class="metodo" data-caja="2">Caja 2<small id="caja2-estado">Se abre después de la Caja 1</small></button>
+                <button type="button" class="metodo" data-caja="2">Caja 2<small id="caja2-estado">Esperando el monto inicial de la Caja 1</small></button>
             </div>
 
             <div id="abrir-turno-caja1">
@@ -390,30 +390,6 @@
         </form>
     </div>
 
-    <!-- Movimiento de stock -->
-    <div id="modal-stock" class="modal" role="dialog" aria-modal="true" aria-labelledby="stock-titulo">
-        <form class="modal-caja" id="form-stock">
-            <button type="button" class="modal-cerrar" data-cerrar="modal-stock" aria-label="Cerrar">&times;</button>
-            <h2 id="stock-titulo">Stock</h2>
-            <p id="stock-producto" class="peso-producto"></p>
-            <div class="metodos dos">
-                <button type="button" class="metodo activo" data-tipo="ingreso">Ingreso<small>Llegó mercadería</small></button>
-                <button type="button" class="metodo" data-tipo="ajuste">Ajustar<small>Corregir el conteo</small></button>
-            </div>
-            <label><span id="stock-etiqueta">Cantidad que llegó</span>
-                <input type="text" inputmode="decimal" id="stock-cantidad" autofocus>
-            </label>
-            <p id="stock-resultado" class="ayuda"></p>
-            <hr>
-            <div class="fila-campos">
-                <label>Avisar con stock bajo de <input type="text" inputmode="decimal" id="stock-minimo"></label>
-                <label>Código de balanza (PLU) <input type="text" id="stock-plu" inputmode="numeric" maxlength="6"></label>
-            </div>
-            <label class="check"><input type="checkbox" id="stock-por-peso"> Se vende por kilo (el precio es por kilo)</label>
-            <button type="submit" class="btn btn-primario btn-grande">Guardar</button>
-        </form>
-    </div>
-
     <!-- Nueva cajera -->
     <div id="modal-usuario" class="modal" role="dialog" aria-modal="true" aria-labelledby="usuario-titulo">
         <form class="modal-caja" id="form-usuario">
@@ -445,15 +421,15 @@
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=4",
-            "./js/balanza.js": "./js/balanza.js?v=4",
-            "./js/caja.js": "./js/caja.js?v=4",
-            "./js/cierre.js": "./js/cierre.js?v=4",
-            "./js/config.js": "./js/config.js?v=4",
-            "./js/datos.js": "./js/datos.js?v=4",
-            "./js/estado.js": "./js/estado.js?v=4",
-            "./js/panel.js": "./js/panel.js?v=4",
-            "./js/util.js": "./js/util.js?v=4"
+            "./js/app.js": "./js/app.js?v=5",
+            "./js/balanza.js": "./js/balanza.js?v=5",
+            "./js/caja.js": "./js/caja.js?v=5",
+            "./js/cierre.js": "./js/cierre.js?v=5",
+            "./js/config.js": "./js/config.js?v=5",
+            "./js/datos.js": "./js/datos.js?v=5",
+            "./js/estado.js": "./js/estado.js?v=5",
+            "./js/panel.js": "./js/panel.js?v=5",
+            "./js/util.js": "./js/util.js?v=5"
         }
     }
     </script>

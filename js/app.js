@@ -130,7 +130,7 @@ function pintarApertura() {
         const abierta = cajasAbiertas.find(t => (t.caja || 1) === n);
         const detalle = abierta ? `Abierta por ${abierta.cajeraNombre}`
             : n === 1 ? 'Principal'
-            : problema ? 'Se abre después de la Caja 1' : 'Disponible';
+            : problema ? 'Esperando el monto inicial de la Caja 1' : 'Disponible';
         btn.querySelector('small').textContent = detalle;
     });
     // Si la caja elegida no se puede abrir, se elige la otra

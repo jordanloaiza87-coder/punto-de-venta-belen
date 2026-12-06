@@ -50,8 +50,8 @@ function hayStock(prod, cantidad) {
         : enCarrito(prod.id) > 0
             ? `Ya están en la venta todas las unidades de "${prod.nombre}" que hay en stock (${stockTexto}).`
             : actual.stock === null
-                ? `"${prod.nombre}" no tiene stock anotado. Anótalo en el admin (editar producto o Agregar Stock) o en Panel → Stock.`
-                : `"${prod.nombre}" no tiene stock. Agrégalo desde el admin o en Panel → Stock.`, 'error');
+                ? `"${prod.nombre}" no tiene stock anotado. Anótalo en el admin del catálogo (Editar producto o Agregar Stock).`
+                : `"${prod.nombre}" no tiene stock. Agrégalo en el admin del catálogo (Agregar Stock).`, 'error');
     return false;
 }
 
@@ -209,7 +209,7 @@ function procesarEntrada() {
             const prod = estado.porPlu[String(Number(bal.plu))];
             if (!prod) {
                 sonido(false);
-                aviso(`La etiqueta de balanza trae el código ${bal.plu}, que no está asignado a ningún producto (Panel → Stock → PLU).`, 'error');
+                aviso(`La etiqueta de balanza trae el código ${bal.plu}, que no está asignado a ningún producto (anótalo como PLU en el admin del catálogo).`, 'error');
                 limpiar();
                 return;
             }
