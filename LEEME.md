@@ -41,6 +41,7 @@ La caja acepta tres formas de pesar:
 - **Enter**: agrega el producto escaneado o el elegido en la lista.
 - **Flechas ↑ ↓**: eligen en la lista.
 - **3\*** antes del código: vende 3 unidades (por ejemplo `3*7801610001196`).
+- **Código no registrado**: si se escanea un código que ningún producto tiene, la caja pide elegir el producto. Se puede guardar el código en ese producto (queda también en el catálogo) o solo venderlo esa vez.
 - **F2**: cobrar. En la ventana de cobro, **1 / 2 / 3** eligen efectivo, débito o crédito.
 - **Esc**: cierra la ventana abierta.
 

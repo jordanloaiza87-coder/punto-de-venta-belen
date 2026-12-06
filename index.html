@@ -309,6 +309,23 @@
         </form>
     </div>
 
+    <!-- Código no registrado: asignarlo a un producto -->
+    <div id="modal-codigo" class="modal" role="dialog" aria-modal="true" aria-labelledby="codigo-titulo">
+        <form class="modal-caja modal-codigo" id="form-codigo">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-codigo" aria-label="Cerrar">&times;</button>
+            <h2 id="codigo-titulo">Código no registrado</h2>
+            <p class="codigo-leido" id="codigo-leido"></p>
+            <p class="ayuda">Busca a qué producto pertenece. El código queda guardado en ese producto (también en el catálogo) y la próxima vez se escanea directo.</p>
+            <input type="text" id="codigo-buscar" placeholder="Escribe el nombre del producto..." autocomplete="off" autofocus>
+            <div id="codigo-resultados" class="codigo-resultados" role="listbox"></div>
+            <p id="codigo-elegido" class="codigo-elegido"></p>
+            <div class="botones-fila">
+                <button type="button" id="btn-codigo-solo-vender" class="btn btn-borde" disabled>Solo vender esta vez</button>
+                <button type="submit" id="btn-codigo-guardar" class="btn btn-primario" disabled>Guardar código y agregar</button>
+            </div>
+        </form>
+    </div>
+
     <!-- Cobrar -->
     <div id="modal-cobrar" class="modal" role="dialog" aria-modal="true" aria-labelledby="cobrar-titulo">
         <form class="modal-caja modal-cobrar" id="form-cobrar">

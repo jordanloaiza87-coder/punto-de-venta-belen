@@ -188,11 +188,11 @@ function procesarEntrada() {
             return;
         }
 
-        // 3) Parece un código de barras pero no existe
+        // 3) Parece un código de barras pero no existe: se ofrece asignarlo a un producto
         if (/^\d{7,}$/.test(texto)) {
             sonido(false);
-            aviso(`El código ${texto} no está registrado. Agrégalo al producto desde el admin del catálogo.`, 'error');
             limpiar();
+            pedirAsignarCodigo(texto, cantidad);
             return;
         }
     }
@@ -200,6 +200,62 @@ function procesarEntrada() {
     // 4) Producto elegido en la lista
     const prod = resultadosActuales[seleccion];
     if (prod) { agregar(prod, cantidad); limpiar(); }
+}
+
+// ---------- Código no registrado ----------
+let codigoPendiente = null;
+let cantidadPendiente = 1;
+let opcionesCodigo = [];
+let eleccionCodigo = -1;
+
+function pedirAsignarCodigo(codigo, cantidad) {
+    codigoPendiente = codigo;
+    cantidadPendiente = cantidad;
+    eleccionCodigo = -1;
+    $('#codigo-leido').textContent = codigo;
+    $('#codigo-buscar').value = '';
+    pintarOpcionesCodigo();
+    abrirModal('modal-codigo');
+}
+
+function pintarOpcionesCodigo() {
+    const q = $('#codigo-buscar').value;
+    opcionesCodigo = q.trim() ? buscarProductos(q).slice(0, 30) : [];
+    if (eleccionCodigo >= opcionesCodigo.length) eleccionCodigo = -1;
+    $('#codigo-resultados').innerHTML = !q.trim()
+        ? '<p class="vacio">Escribe parte del nombre para buscar el producto.</p>'
+        : opcionesCodigo.length
+            ? opcionesCodigo.map((p, i) => `
+                <button type="button" class="codigo-opcion ${i === eleccionCodigo ? 'elegida' : ''}" data-i="${i}">
+                    <span>${esc(p.nombre)}<small>${esc(p.categoria)}${p.codigos.length ? ` · ${p.codigos.length} código(s)` : ' · sin código'}</small></span>
+                    <b>${p.precio == null ? 'Sin precio' : pesos(p.precio)}</b>
+                </button>`).join('')
+            : '<p class="vacio">No hay productos con ese nombre.</p>';
+    const elegido = opcionesCodigo[eleccionCodigo];
+    $('#codigo-elegido').innerHTML = elegido ? `Producto elegido: <b>${esc(elegido.nombre)}</b>` : '';
+    $('#btn-codigo-guardar').disabled = !elegido;
+    $('#btn-codigo-solo-vender').disabled = !elegido;
+    const sel = $('#codigo-resultados .elegida');
+    if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+
+async function resolverCodigo(guardar) {
+    const prod = opcionesCodigo[eleccionCodigo];
+    if (!prod || !codigoPendiente) return;
+    const codigo = codigoPendiente;
+    cerrarModal('modal-codigo');
+    if (guardar) {
+        try {
+            await estado.api.actualizarProducto(prod.id, { codigos: [...prod.codigos, codigo] });
+            aviso(`Código ${codigo} guardado en "${prod.nombre}"`);
+        } catch (err) {
+            console.error(err);
+            aviso('No se pudo guardar el código: ' + (err.code === 'permission-denied' ? 'sin permiso en Firebase' : (err.message || err)), 'error');
+        }
+    }
+    agregar(prod, cantidadPendiente);
+    codigoPendiente = null;
+    enfocarBuscador();
 }
 
 // ---------- Ticket ----------
@@ -400,6 +456,22 @@ export function iniciarCaja() {
         productoPesando = null;
         enfocarBuscador();
     });
+
+    // Código no registrado
+    $('#codigo-buscar').addEventListener('input', () => { eleccionCodigo = 0; pintarOpcionesCodigo(); });
+    $('#codigo-buscar').addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); eleccionCodigo = Math.min(eleccionCodigo + 1, opcionesCodigo.length - 1); pintarOpcionesCodigo(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); eleccionCodigo = Math.max(eleccionCodigo - 1, 0); pintarOpcionesCodigo(); }
+    });
+    $('#codigo-resultados').addEventListener('click', (e) => {
+        const b = e.target.closest('.codigo-opcion');
+        if (!b) return;
+        eleccionCodigo = Number(b.dataset.i);
+        pintarOpcionesCodigo();
+        $('#btn-codigo-guardar').focus();
+    });
+    $('#form-codigo').addEventListener('submit', (e) => { e.preventDefault(); resolverCodigo(true); });
+    $('#btn-codigo-solo-vender').addEventListener('click', () => resolverCodigo(false));
 
     // Cobro
     $$('#modal-cobrar .metodo').forEach(b => b.addEventListener('click', () => elegirMetodo(b.dataset.metodo)));
