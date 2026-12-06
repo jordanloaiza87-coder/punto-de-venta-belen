@@ -60,4 +60,4 @@ Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equip
 
 ## Al hacer cambios en el código
 
-En `index.html` hay un bloque `importmap` y el enlace a `css/estilos.css` con `?v=3`. Al cambiar cualquier archivo, sube ese número en todos (por ejemplo a `?v=4`) para que los navegadores descarguen la versión nueva completa.
+En `index.html` hay un bloque `importmap` y el enlace a `css/estilos.css` con `?v=N`. Al cambiar cualquier archivo, sube ese número en todos (por ejemplo de `?v=4` a `?v=5`) para que los navegadores descarguen la versión nueva completa.

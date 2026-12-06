@@ -189,6 +189,7 @@ function configurarEventos() {
     $('#abrir-monto').addEventListener('input', (e) => {
         const n = parsePrecio(e.target.value);
         e.target.value = n ? n.toLocaleString('es-CL') : '';
+        if (n > 0) $('#abrir-aviso').textContent = '';
     });
     $$('#abrir-cajas .metodo').forEach(b => b.addEventListener('click', () => {
         cajaElegida = Number(b.dataset.caja); pintarApertura(); $('#abrir-monto').focus();
@@ -201,6 +202,12 @@ function configurarEventos() {
         const problema = validarApertura(cajaElegida, cajasAbiertas);
         if (problema) { $('#abrir-aviso').textContent = problema; return; }
         const monto = parsePrecio($('#abrir-monto').value) || 0;
+        // La caja no puede empezar vacía: tiene que haber sencillo para dar vuelto
+        if (monto <= 0) {
+            $('#abrir-aviso').textContent = 'Ingresa con cuánto dinero empieza la caja. Debe ser mayor a $0.';
+            $('#abrir-monto').focus();
+            return;
+        }
         const caja1 = cajasAbiertas.find(t => (t.caja || 1) === 1);
         const jornada = cajaElegida === 2 && caja1 ? (caja1.jornada || jornadaElegida) : jornadaElegida;
         try {

@@ -39,6 +39,10 @@ function cantidadesPorProducto(items) {
 }
 
 // Revisa si se puede abrir esa caja según las cajas que ya están abiertas
+export function validarMontoInicial(monto) {
+    return Number(monto) > 0 ? null : 'La caja debe empezar con un monto mayor a $0.';
+}
+
 export function validarApertura(caja, abiertas) {
     if (abiertas.some(t => (t.caja || 1) === caja)) {
         const t = abiertas.find(x => (x.caja || 1) === caja);
@@ -194,7 +198,7 @@ async function crearApiFirebase() {
 
         async abrirTurno(usuario, montoInicial, caja, jornada) {
             const s = await F.getDocs(F.query(col('turnos'), F.where('estado', '==', 'abierto')));
-            const problema = validarApertura(caja, s.docs.map(d => d.data()));
+            const problema = validarMontoInicial(montoInicial) || validarApertura(caja, s.docs.map(d => d.data()));
             if (problema) throw new Error(problema);
             const datos = nuevoTurno(usuario, montoInicial, caja, jornada);
             const r = await F.addDoc(col('turnos'), datos);
@@ -354,7 +358,7 @@ function crearApiDemo() {
 
         async turnoAbierto(uid) { return leer('turnos', []).find(t => t.cajeraUid === uid && t.estado === 'abierto') || null; },
         async abrirTurno(usuario, montoInicial, caja, jornada) {
-            const problema = validarApertura(caja, leer('turnos', []).filter(t => t.estado === 'abierto'));
+            const problema = validarMontoInicial(montoInicial) || validarApertura(caja, leer('turnos', []).filter(t => t.estado === 'abierto'));
             if (problema) throw new Error(problema);
             const t = { id: nuevoId(), ...nuevoTurno(usuario, montoInicial, caja, jornada) };
             guardar('turnos', [...leer('turnos', []), t]);
