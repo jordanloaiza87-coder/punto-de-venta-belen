@@ -402,6 +402,7 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .diferencia.falta { color: var(--rojo); }
 
 /* Abrir caja: elegir caja y turno */
+.nota-turno { background: var(--crema); border-radius: 12px; padding: 10px 12px; font-weight: 800; color: var(--cafe); margin: 4px 0 10px; }
 .etiqueta-grupo { display: block; font-weight: 800; font-size: 0.9rem; color: var(--cafe); margin: 4px 0 6px; }
 .abrir-fecha { font-weight: 800; color: var(--naranjo-fuerte); margin-top: -2px; }
 .metodo:disabled { opacity: 0.45; cursor: not-allowed; background: var(--fondo); }

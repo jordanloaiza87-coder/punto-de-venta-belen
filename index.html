@@ -271,11 +271,14 @@
                 <button type="button" class="metodo" data-caja="2"><span>🧾</span>Caja 2<small id="caja2-estado">Se abre después de la Caja 1</small></button>
             </div>
 
-            <span class="etiqueta-grupo">Turno</span>
-            <div class="metodos dos" id="abrir-jornadas">
-                <button type="button" class="metodo" data-jornada="mañana"><span>🌅</span>Mañana</button>
-                <button type="button" class="metodo" data-jornada="tarde"><span>🌇</span>Tarde</button>
+            <div id="abrir-turno-caja1">
+                <span class="etiqueta-grupo">Turno</span>
+                <div class="metodos dos" id="abrir-jornadas">
+                    <button type="button" class="metodo" data-jornada="mañana"><span>🌅</span>Mañana</button>
+                    <button type="button" class="metodo" data-jornada="tarde"><span>🌇</span>Tarde</button>
+                </div>
             </div>
+            <p id="abrir-turno-caja2" class="nota-turno" hidden></p>
 
             <p id="abrir-aviso" class="error-texto"></p>
             <p class="ayuda">¿Con cuánto dinero en efectivo (sencillo) empieza la caja?</p>

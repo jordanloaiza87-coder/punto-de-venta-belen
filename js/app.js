@@ -138,6 +138,15 @@ function pintarApertura() {
         const otra = [1, 2].find(n => !validarApertura(n, cajasAbiertas));
         if (otra) cajaElegida = otra;
     }
+    // El turno se elige solo en la Caja 1; la Caja 2 trabaja en el turno de la Caja 1
+    const caja1 = cajasAbiertas.find(t => (t.caja || 1) === 1);
+    const esCaja2 = cajaElegida === 2;
+    $('#abrir-turno-caja1').hidden = esCaja2;
+    $('#abrir-turno-caja2').hidden = !esCaja2;
+    if (esCaja2 && caja1) {
+        $('#abrir-turno-caja2').textContent = `Trabaja en el turno ${caja1.jornada || ''} de la Caja 1 (${caja1.cajeraNombre}).`;
+    }
+
     const ninguna = [1, 2].every(n => validarApertura(n, cajasAbiertas));
     $('#abrir-aviso').textContent = ninguna ? 'Las dos cajas ya están abiertas. Espera a que cierren una.' : '';
     $$('#abrir-cajas .metodo').forEach(b => b.classList.toggle('activo', Number(b.dataset.caja) === cajaElegida && !b.disabled));
@@ -192,8 +201,10 @@ function configurarEventos() {
         const problema = validarApertura(cajaElegida, cajasAbiertas);
         if (problema) { $('#abrir-aviso').textContent = problema; return; }
         const monto = parsePrecio($('#abrir-monto').value) || 0;
+        const caja1 = cajasAbiertas.find(t => (t.caja || 1) === 1);
+        const jornada = cajaElegida === 2 && caja1 ? (caja1.jornada || jornadaElegida) : jornadaElegida;
         try {
-            estado.turno = await api().abrirTurno(estado.usuario, monto, cajaElegida, jornadaElegida);
+            estado.turno = await api().abrirTurno(estado.usuario, monto, cajaElegida, jornada);
             cerrarModal('modal-abrir');
             escucharTurno();
             aviso(`${textoCaja(estado.turno)} abierta con ${pesos(monto)} en efectivo`);
