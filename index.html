@@ -61,15 +61,15 @@
             </div>
 
             <nav class="barra-nav">
-                <button type="button" class="nav-btn activo" data-pantalla="caja">🧾 Caja</button>
-                <button type="button" class="nav-btn solo-jefa" data-pantalla="panel">📊 Panel</button>
+                <button type="button" class="nav-btn activo" data-pantalla="caja">Caja</button>
+                <button type="button" class="nav-btn solo-jefa" data-pantalla="panel">Panel</button>
             </nav>
 
             <div class="barra-acciones">
                 <span id="barra-caja" class="barra-caja" hidden></span>
                 <span id="estado-red" class="estado-red" title="Conexión"></span>
                 <button type="button" id="btn-balanza" class="btn-balanza" title="Conectar balanza">
-                    ⚖️ <span id="balanza-texto">Balanza</span>
+                    <span id="balanza-texto">Balanza</span>
                 </button>
                 <button type="button" id="btn-cerrar-caja" class="btn btn-borde">Cerrar caja</button>
                 <button type="button" id="btn-salir" class="btn btn-fantasma" title="Salir">Salir</button>
@@ -97,7 +97,6 @@
                 </div>
                 <ul id="ticket-lista" class="ticket-lista"></ul>
                 <div id="ticket-vacio" class="ticket-vacio">
-                    <span>🛒</span>
                     <p>Escanea un producto o tócalo en la lista para agregarlo.</p>
                 </div>
                 <div class="ticket-pie">
@@ -138,9 +137,9 @@
                         <strong id="res-total">$0</strong>
                         <small id="res-cantidad">0 ventas</small>
                     </div>
-                    <div class="tarjeta-dato efectivo"><span>💵 Efectivo</span><strong id="res-efectivo">$0</strong></div>
-                    <div class="tarjeta-dato debito"><span>💳 Débito</span><strong id="res-debito">$0</strong></div>
-                    <div class="tarjeta-dato credito"><span>💳 Crédito</span><strong id="res-credito">$0</strong></div>
+                    <div class="tarjeta-dato efectivo"><span>Efectivo</span><strong id="res-efectivo">$0</strong></div>
+                    <div class="tarjeta-dato debito"><span>Débito</span><strong id="res-debito">$0</strong></div>
+                    <div class="tarjeta-dato credito"><span>Crédito</span><strong id="res-credito">$0</strong></div>
                     <div class="tarjeta-dato"><span>Venta promedio</span><strong id="res-promedio">$0</strong></div>
                 </div>
 
@@ -227,7 +226,7 @@
             <section class="tab-contenido" data-tab="ajustes">
                 <div class="caja-panel ajustes">
                     <h3>Balanza</h3>
-                    <p class="ayuda"><b>Balanza conectada por cable:</b> en la caja toca <b>⚖️ Balanza</b> y elige el puerto. El peso aparece solo al agregar un producto por kilo (funciona en Chrome o Edge del computador).</p>
+                    <p class="ayuda"><b>Balanza conectada por cable:</b> en la caja toca <b>Balanza</b> y elige el puerto. El peso aparece solo al agregar un producto por kilo (funciona en Chrome o Edge del computador).</p>
                     <label>Velocidad de la balanza (baudios)
                         <select id="cfg-baudios">
                             <option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option>
@@ -267,15 +266,15 @@
 
             <span class="etiqueta-grupo">Caja</span>
             <div class="metodos dos" id="abrir-cajas">
-                <button type="button" class="metodo" data-caja="1"><span>🧾</span>Caja 1<small>Principal</small></button>
-                <button type="button" class="metodo" data-caja="2"><span>🧾</span>Caja 2<small id="caja2-estado">Se abre después de la Caja 1</small></button>
+                <button type="button" class="metodo" data-caja="1">Caja 1<small>Principal</small></button>
+                <button type="button" class="metodo" data-caja="2">Caja 2<small id="caja2-estado">Se abre después de la Caja 1</small></button>
             </div>
 
             <div id="abrir-turno-caja1">
                 <span class="etiqueta-grupo">Turno</span>
                 <div class="metodos dos" id="abrir-jornadas">
-                    <button type="button" class="metodo" data-jornada="mañana"><span>🌅</span>Mañana</button>
-                    <button type="button" class="metodo" data-jornada="tarde"><span>🌇</span>Tarde</button>
+                    <button type="button" class="metodo" data-jornada="mañana">Mañana</button>
+                    <button type="button" class="metodo" data-jornada="tarde">Tarde</button>
                 </div>
             </div>
             <p id="abrir-turno-caja2" class="nota-turno" hidden></p>
@@ -317,9 +316,9 @@
             <h2 id="cobrar-titulo">Cobrar</h2>
             <div class="cobrar-total"><span>Total a pagar</span><strong id="cobrar-total">$0</strong></div>
             <div class="metodos" role="radiogroup">
-                <button type="button" class="metodo activo" data-metodo="efectivo"><span>💵</span>Efectivo<kbd>1</kbd></button>
-                <button type="button" class="metodo" data-metodo="debito"><span>💳</span>Débito<kbd>2</kbd></button>
-                <button type="button" class="metodo" data-metodo="credito"><span>💳</span>Crédito<kbd>3</kbd></button>
+                <button type="button" class="metodo activo" data-metodo="efectivo">Efectivo<kbd>1</kbd></button>
+                <button type="button" class="metodo" data-metodo="debito">Débito<kbd>2</kbd></button>
+                <button type="button" class="metodo" data-metodo="credito">Crédito<kbd>3</kbd></button>
             </div>
             <div id="cobrar-efectivo">
                 <label class="campo-dinero">
@@ -337,7 +336,7 @@
     <!-- Venta lista -->
     <div id="modal-listo" class="modal" role="dialog" aria-modal="true">
         <div class="modal-caja modal-listo">
-            <div class="listo-check">✓</div>
+            <div class="listo-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
             <h2>Venta registrada</h2>
             <p id="listo-detalle"></p>
             <div id="listo-vuelto" class="listo-vuelto"></div>
@@ -389,8 +388,8 @@
             <h2 id="stock-titulo">Stock</h2>
             <p id="stock-producto" class="peso-producto"></p>
             <div class="metodos dos">
-                <button type="button" class="metodo activo" data-tipo="ingreso">📦 Ingreso<small>Llegó mercadería</small></button>
-                <button type="button" class="metodo" data-tipo="ajuste">✏️ Ajustar<small>Corregir el conteo</small></button>
+                <button type="button" class="metodo activo" data-tipo="ingreso">Ingreso<small>Llegó mercadería</small></button>
+                <button type="button" class="metodo" data-tipo="ajuste">Ajustar<small>Corregir el conteo</small></button>
             </div>
             <label><span id="stock-etiqueta">Cantidad que llegó</span>
                 <input type="text" inputmode="decimal" id="stock-cantidad" autofocus>

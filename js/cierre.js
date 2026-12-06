@@ -6,7 +6,7 @@ function diferenciaTexto(el, esperado, valor) {
     if (valor == null) { el.textContent = ''; el.className = 'diferencia'; return null; }
     const dif = valor - esperado;
     el.className = 'diferencia ' + (dif === 0 ? 'cuadra' : dif > 0 ? 'sobra' : 'falta');
-    el.textContent = dif === 0 ? '✓ Cuadra' : dif > 0 ? `Sobran ${pesos(dif)}` : `Faltan ${pesos(-dif)}`;
+    el.textContent = dif === 0 ? 'Cuadra' : dif > 0 ? `Sobran ${pesos(dif)}` : `Faltan ${pesos(-dif)}`;
     return dif;
 }
 

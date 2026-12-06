@@ -141,7 +141,7 @@ function pintarResultados() {
         <button type="button" class="res-item ${i === seleccion && texto.trim() ? 'seleccionado' : ''} ${p.precio == null ? 'sin-precio' : ''}" data-i="${i}" role="option">
             <span class="res-nombre">${esc(p.nombre)}</span>
             <span class="res-precio">${p.precio == null ? 'Sin precio' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}</span>
-            <span class="res-meta">${p.porPeso ? '<span class="res-peso">⚖️ por kilo</span>' : ''}${stockTxt}</span>
+            <span class="res-meta">${p.porPeso ? '<span class="res-peso">Por kilo</span>' : ''}${stockTxt}</span>
         </button>`;
     }).join('') + (todos.length > MAX_RESULTADOS ? `<p class="vacio">Y ${todos.length - MAX_RESULTADOS} más... escribe para filtrar.</p>` : '');
     const sel = cont.querySelector('.seleccionado');

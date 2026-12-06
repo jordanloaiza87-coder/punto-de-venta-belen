@@ -306,7 +306,6 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .ti-quitar { border: none; background: none; color: #bcaaa4; font-size: 1.3rem; line-height: 1; }
 .ti-quitar:hover { color: var(--rojo); }
 .ticket-vacio { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--suave); text-align: center; padding: 30px; font-weight: 700; }
-.ticket-vacio span { font-size: 2.8rem; }
 .ticket-pie { padding: 14px 16px 16px; border-top: 2px solid var(--linea); background: var(--crema); }
 .ticket-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; font-weight: 800; color: var(--cafe); font-size: 1.1rem; }
 .ticket-total strong { font-family: var(--titulo); font-size: 2.4rem; color: var(--cafe-oscuro); }
@@ -364,7 +363,9 @@ body.rol-jefa .solo-jefa { display: inline-block; }
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 3px;
+    min-height: 64px;
     border: 2px solid var(--linea);
     background: white;
     border-radius: 14px;
@@ -372,7 +373,6 @@ body.rol-jefa .solo-jefa { display: inline-block; }
     font-weight: 800;
     color: var(--cafe);
 }
-.metodo span { font-size: 1.5rem; }
 .metodo small { font-weight: 700; color: var(--suave); font-size: 0.75rem; }
 .metodo kbd { margin: 2px 0 0; background: var(--fondo); }
 .metodo.activo { border-color: var(--naranjo); background: #fff3e0; box-shadow: 0 0 0 3px rgba(239, 108, 0, 0.15); }
@@ -387,6 +387,7 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .modal-listo { text-align: center; }
 .listo-check { width: 74px; height: 74px; margin: 0 auto 10px; border-radius: 50%; background: var(--verde); color: white; font-size: 2.4rem; display: flex; align-items: center; justify-content: center; animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes pop { from { transform: scale(0.3); } }
+.listo-check svg { width: 40px; height: 40px; }
 .modal-listo h2 { padding: 0; }
 .listo-vuelto { font-weight: 800; color: var(--verde); font-size: 1.1rem; }
 .listo-vuelto strong { display: block; font-family: var(--titulo); font-size: 3rem; color: var(--verde); }

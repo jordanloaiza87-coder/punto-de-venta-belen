@@ -77,9 +77,9 @@ export function jornadaSugerida() {
 }
 
 export const METODOS = {
-    efectivo: { nombre: 'Efectivo', icono: '💵' },
-    debito: { nombre: 'Débito', icono: '💳' },
-    credito: { nombre: 'Crédito', icono: '💳' }
+    efectivo: { nombre: 'Efectivo' },
+    debito: { nombre: 'Débito' },
+    credito: { nombre: 'Crédito' }
 };
 
 export function totalesVacios() {

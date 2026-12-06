@@ -80,7 +80,7 @@ function pintarResumen() {
     $('#res-stock-bajo').innerHTML = bajos.length
         ? bajos.slice(0, 12).map(p => `<li><span>${esc(p.nombre)}</span><b class="${p.stock <= 0 ? 'rojo' : 'naranjo'}">${p.porPeso ? kg(p.stock) : p.stock}</b></li>`).join('')
             + (bajos.length > 12 ? `<li class="vacio">y ${bajos.length - 12} más en la pestaña Stock</li>` : '')
-        : '<li class="vacio">Todo con stock suficiente 👍</li>';
+        : '<li class="vacio">Todo con stock suficiente.</li>';
 }
 
 function pintarTurnos() {
@@ -154,7 +154,7 @@ function verVenta(id) {
 // ---------- Cierres ----------
 function difHtml(valor) {
     if (valor == null) return '<span class="dif-na">—</span>';
-    if (valor === 0) return '<span class="dif cuadra">✓ Cuadra</span>';
+    if (valor === 0) return '<span class="dif cuadra">Cuadra</span>';
     return valor > 0 ? `<span class="dif sobra">Sobran ${pesos(valor)}</span>` : `<span class="dif falta">Faltan ${pesos(-valor)}</span>`;
 }
 
@@ -244,11 +244,11 @@ function filaCaja(g) {
 function tablaTurno(turnosDelTurno) {
     const grupos = agruparPorCaja(turnosDelTurno);
     const s = sumarCajas(turnosDelTurno);
-    const notas = grupos.flatMap(g => g.notas.map(n => `<p class="cierre-notas">📝 Caja ${g.caja}: ${esc(n)}</p>`)).join('');
+    const notas = grupos.flatMap(g => g.notas.map(n => `<p class="cierre-notas"><b>Nota Caja ${g.caja}:</b> ${esc(n)}</p>`)).join('');
     return `
         <div class="tabla-envoltura">
             <table class="tabla tabla-turno">
-                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">💵 Efectivo</th><th class="num">💳 Tarjetas</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
+                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Tarjetas</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
                 <tbody>${grupos.map(filaCaja).join('')}</tbody>
                 ${grupos.length > 1 ? `<tfoot><tr>
                     <td><b>Total de las dos cajas</b></td>
@@ -281,8 +281,8 @@ function pintarCierres() {
     const dia = sumarCajas(delDia);
     // Siempre primero la mañana y después la tarde
     const secciones = [
-        { clave: 'mañana', titulo: '🌅 Turno mañana' },
-        { clave: 'tarde', titulo: '🌇 Turno tarde' }
+        { clave: 'mañana', titulo: 'Turno mañana' },
+        { clave: 'tarde', titulo: 'Turno tarde' }
     ].map(({ clave, titulo }) => {
         const delTurno = delDia.filter(t => jornadaDe(t) === clave);
         if (!delTurno.length) return `<section class="bloque-turno"><h4>${titulo}</h4><p class="vacio vacio-turno">No se abrió caja en este turno.</p></section>`;
@@ -293,8 +293,8 @@ function pintarCierres() {
     $('#lista-cierres').innerHTML = `
         <div class="total-dia">
             <div><span>Total del día</span><b>${pesos(dia.total)}</b><small>${dia.ventas} ventas · ${cantidadCajas === 1 ? '1 caja' : 'las dos cajas'}</small></div>
-            <div><span>💵 Efectivo</span><b>${pesos(dia.efectivo)}</b></div>
-            <div><span>💳 Tarjetas</span><b>${pesos(dia.debito + dia.credito)}</b><small>Débito ${pesos(dia.debito)} · Crédito ${pesos(dia.credito)}</small></div>
+            <div><span>Efectivo</span><b>${pesos(dia.efectivo)}</b></div>
+            <div><span>Tarjetas</span><b>${pesos(dia.debito + dia.credito)}</b><small>Débito ${pesos(dia.debito)} · Crédito ${pesos(dia.credito)}</small></div>
             <div><span>Cuadre efectivo</span>${dia.cerradas ? difHtml(dia.difEfectivo) : '<span class="dif-na">sin cierres</span>'}</div>
         </div>
         ${secciones}`;
@@ -321,7 +321,7 @@ function pintarStock() {
                 <td><small>${esc(p.categoria)}</small></td>
                 <td class="num">${p.precio == null ? '—' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}</td>
                 <td class="num"><span class="stock-pill ${clase}">${stockTxt}</span></td>
-                <td>${p.porPeso ? '⚖️ Sí' : ''}</td>
+                <td>${p.porPeso ? 'Sí' : ''}</td>
                 <td><button type="button" class="btn btn-borde btn-chico" data-stock="${esc(p.id)}">Stock</button></td>
             </tr>`;
         }).join('')
