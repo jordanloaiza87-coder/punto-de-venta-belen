@@ -461,6 +461,7 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .tabla-envoltura { overflow-x: auto; }
 .tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .tabla th { text-align: left; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--suave); padding: 8px 8px; border-bottom: 2px solid var(--linea); }
+.tabla th.num { text-align: right; }
 .tabla td { padding: 9px 8px; border-bottom: 1px solid #f3ebe2; vertical-align: middle; }
 .tabla tr.anulada td { opacity: 0.5; text-decoration: line-through; }
 .tabla tr.anulada td:last-child, .tabla tr.anulada .pago { text-decoration: none; }
@@ -483,22 +484,25 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 
 .lista-cierres { display: grid; gap: 18px; }
 
-/* Cierres agrupados por turno */
-.bloque-dia, .bloque-turno { display: flex; flex-direction: column; gap: 10px; }
-.bloque-dia h4, .bloque-turno h4 { margin: 0; font-family: var(--titulo); font-weight: 600; color: var(--cafe); font-size: 1.15rem; }
-.bloque-turno { border-top: 2px dashed var(--linea); padding-top: 16px; }
-.resumen-turno { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; background: var(--crema); border: 1.5px solid #ffe0b2; border-radius: 14px; padding: 10px; }
-.resumen-turno > div { display: flex; flex-direction: column; gap: 2px; padding: 4px 6px; }
-.resumen-turno span { font-size: 0.78rem; font-weight: 800; color: var(--suave); }
-.resumen-turno b { font-family: var(--titulo); font-weight: 600; font-size: 1.2rem; color: var(--cafe-oscuro); }
-.resumen-turno .resumen-total b { color: var(--naranjo-fuerte); font-size: 1.35rem; }
-.resumen-turno.dia { background: linear-gradient(135deg, #6d4c41, var(--cafe-oscuro)); border-color: var(--cafe-oscuro); }
-.resumen-turno.dia span { color: #ffcc80; }
-.resumen-turno.dia b, .resumen-turno.dia .resumen-total b { color: white; }
-.resumen-turno .dif, .resumen-turno .dif-na { align-self: flex-start; margin-top: 3px; }
-.cajas-turno { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
-.vacio-turno .vacio { text-align: left; padding: 4px 0; }
-.cierre-card.abierta { border-style: dashed; border-color: #90caf9; background: #f8fbff; }
+/* Cierres resumidos por turno */
+.total-dia { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; background: linear-gradient(135deg, #6d4c41, var(--cafe-oscuro)); border-radius: 14px; padding: 12px; color: white; }
+.total-dia > div { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; }
+.total-dia span { font-size: 0.8rem; font-weight: 800; color: #ffcc80; }
+.total-dia b { font-family: var(--titulo); font-weight: 600; font-size: 1.5rem; }
+.total-dia small { color: rgba(255, 255, 255, 0.75); font-weight: 700; font-size: 0.78rem; }
+.total-dia .dif, .total-dia .dif-na { align-self: flex-start; margin-top: 4px; }
+.bloque-turno { display: flex; flex-direction: column; gap: 8px; }
+.bloque-turno h4 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--titulo); font-weight: 600; color: var(--cafe); font-size: 1.15rem; }
+.bloque-turno h4 span { color: var(--naranjo-fuerte); }
+.vacio-turno { text-align: left !important; padding: 2px 0 !important; }
+.tabla-turno td small { display: block; color: var(--suave); font-weight: 700; font-size: 0.76rem; }
+.tabla-turno .cuadre { white-space: nowrap; }
+.tabla-turno .cuadre small { margin-top: 3px; }
+.tabla-turno tfoot td { background: var(--crema); border-top: 2px solid #ffcc80; border-bottom: none; }
+.tabla-turno tfoot td:first-child { border-radius: 10px 0 0 10px; }
+.tabla-turno tfoot td:last-child { border-radius: 0 10px 10px 0; }
+.tabla-turno .fila-abierta td { background: #f8fbff; }
+.cuadre-tarjetas { color: var(--rojo); }
 .en-curso { display: inline-block; background: var(--azul-claro); color: var(--azul); font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
 .cierre-card { border: 1.5px solid var(--linea); border-radius: 14px; padding: 14px 16px; }
 .cierre-card.con-diferencia { border-color: #ffcc80; }

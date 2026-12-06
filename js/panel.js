@@ -160,61 +160,69 @@ function difHtml(valor) {
 
 const totalDe = (t) => t.totales.efectivo + t.totales.debito + t.totales.credito;
 
-// Tarjeta de una caja: cerrada (con su cuadre) o todavía abierta
-function tarjetaCaja(c) {
-    const abierta = c.estado !== 'cerrado';
-    const encabezado = `
-        <header>
-            <div>
-                <b>Caja ${c.caja || 1}</b>${abierta ? ' <span class="en-curso">En curso, sin cerrar</span>' : ''}
-                <small>${esc(c.cajeraNombre)} · de ${hora(c.abiertoTs)} a ${abierta ? 'ahora' : hora(c.cerradoTs)}${c.cerradoPor && c.cerradoPor !== c.cajeraNombre ? ' · cerró ' + esc(c.cerradoPor) : ''}</small>
-            </div>
-            <strong>${pesos(totalDe(c))}</strong>
-        </header>
-        <div class="cierre-grid">
-            <div><span>Ventas</span><b>${c.ventas}</b></div>
-            <div><span>💵 Efectivo</span><b>${pesos(c.totales.efectivo)}</b></div>
-            <div><span>💳 Débito</span><b>${pesos(c.totales.debito)}</b></div>
-            <div><span>💳 Crédito</span><b>${pesos(c.totales.credito)}</b></div>
-        </div>`;
-    if (abierta) {
-        return `<article class="cierre-card abierta">${encabezado}
-            <p class="ayuda">Efectivo que debería haber ahora: inicial ${pesos(c.montoInicial)} + ventas = <b>${pesos(c.montoInicial + c.totales.efectivo)}</b></p>
-        </article>`;
-    }
-    return `<article class="cierre-card ${c.diferenciaEfectivo === 0 ? '' : 'con-diferencia'}">${encabezado}
-        <table class="tabla-cuadre">
-            <tr><td>Efectivo: inicial ${pesos(c.montoInicial)} + ventas = debía haber <b>${pesos(c.efectivoEsperado)}</b>, se contó <b>${pesos(c.efectivoContado)}</b></td><td>${difHtml(c.diferenciaEfectivo)}</td></tr>
-            <tr><td>Débito según máquina${c.maquinaDebito != null ? ': ' + pesos(c.maquinaDebito) : ' (no anotado)'}</td><td>${difHtml(c.diferenciaDebito)}</td></tr>
-            <tr><td>Crédito según máquina${c.maquinaCredito != null ? ': ' + pesos(c.maquinaCredito) : ' (no anotado)'}</td><td>${difHtml(c.diferenciaCredito)}</td></tr>
-        </table>
-        ${c.notas ? `<p class="cierre-notas">📝 ${esc(c.notas)}</p>` : ''}
-    </article>`;
-}
-
-// Suma de varias cajas: ventas, montos por medio de pago y diferencia de efectivo de las ya cerradas
+// Suma de varias cajas (ventas, efectivo, tarjetas y diferencias de las ya cerradas)
 function sumarCajas(lista) {
-    const s = { ventas: 0, ...totalesVacios(), total: 0, diferencia: 0, cerradas: 0 };
+    const s = { ventas: 0, ...totalesVacios(), total: 0, difEfectivo: 0, difTarjetas: 0, cerradas: 0 };
     lista.forEach(c => {
         s.ventas += c.ventas;
         s.efectivo += c.totales.efectivo;
         s.debito += c.totales.debito;
         s.credito += c.totales.credito;
-        if (c.estado === 'cerrado') { s.cerradas++; s.diferencia += c.diferenciaEfectivo || 0; }
+        if (c.estado === 'cerrado') {
+            s.cerradas++;
+            s.difEfectivo += c.diferenciaEfectivo || 0;
+            s.difTarjetas += (c.diferenciaDebito || 0) + (c.diferenciaCredito || 0);
+        }
     });
     s.total = s.efectivo + s.debito + s.credito;
     return s;
 }
 
-function resumenHtml(s, clase) {
-    return `<div class="resumen-turno ${clase || ''}">
-        <div><span>Ventas</span><b>${s.ventas}</b></div>
-        <div><span>💵 Efectivo</span><b>${pesos(s.efectivo)}</b></div>
-        <div><span>💳 Débito</span><b>${pesos(s.debito)}</b></div>
-        <div><span>💳 Crédito</span><b>${pesos(s.credito)}</b></div>
-        <div class="resumen-total"><span>Total</span><b>${pesos(s.total)}</b></div>
-        <div><span>Cuadre efectivo</span>${s.cerradas ? difHtml(s.diferencia) : '<span class="dif-na">sin cierres</span>'}</div>
-    </div>`;
+// Celda de tarjetas: total con el detalle de débito y crédito debajo
+const tarjetasHtml = (debito, credito) =>
+    `<b>${pesos(debito + credito)}</b><small>Déb. ${pesos(debito)} · Créd. ${pesos(credito)}</small>`;
+
+// Cuadre: efectivo y, si se anotó la máquina, tarjetas
+function cuadreHtml(difEfectivo, difTarjetas, conMaquina) {
+    let html = difHtml(difEfectivo);
+    if (conMaquina && difTarjetas) html += `<small class="cuadre-tarjetas">Tarjetas: ${difTarjetas > 0 ? 'sobran ' + pesos(difTarjetas) : 'faltan ' + pesos(-difTarjetas)}</small>`;
+    return html;
+}
+
+function filaCaja(c) {
+    const abierta = c.estado !== 'cerrado';
+    const conMaquina = c.maquinaDebito != null || c.maquinaCredito != null;
+    return `<tr class="${abierta ? 'fila-abierta' : ''}">
+        <td><b>Caja ${c.caja || 1}</b><small>${esc(c.cajeraNombre)} · ${hora(c.abiertoTs)} a ${abierta ? 'ahora' : hora(c.cerradoTs)}</small></td>
+        <td class="num">${c.ventas}</td>
+        <td class="num"><b>${pesos(c.totales.efectivo)}</b></td>
+        <td class="num">${tarjetasHtml(c.totales.debito, c.totales.credito)}</td>
+        <td class="num"><b>${pesos(totalDe(c))}</b></td>
+        <td class="cuadre">${abierta
+            ? `<span class="en-curso">En curso</span><small>Debe haber ${pesos(c.montoInicial + c.totales.efectivo)}</small>`
+            : cuadreHtml(c.diferenciaEfectivo, (c.diferenciaDebito || 0) + (c.diferenciaCredito || 0), conMaquina)}</td>
+    </tr>`;
+}
+
+function tablaTurno(cajas) {
+    const s = sumarCajas(cajas);
+    const notas = cajas.filter(c => c.notas).map(c => `<p class="cierre-notas">📝 Caja ${c.caja || 1}: ${esc(c.notas)}</p>`).join('');
+    return `
+        <div class="tabla-envoltura">
+            <table class="tabla tabla-turno">
+                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">💵 Efectivo</th><th class="num">💳 Tarjetas</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
+                <tbody>${cajas.map(filaCaja).join('')}</tbody>
+                ${cajas.length > 1 ? `<tfoot><tr>
+                    <td><b>Total de las dos cajas</b></td>
+                    <td class="num">${s.ventas}</td>
+                    <td class="num"><b>${pesos(s.efectivo)}</b></td>
+                    <td class="num">${tarjetasHtml(s.debito, s.credito)}</td>
+                    <td class="num"><b>${pesos(s.total)}</b></td>
+                    <td class="cuadre">${s.cerradas ? cuadreHtml(s.difEfectivo, s.difTarjetas, true) : '<span class="dif-na">sin cerrar</span>'}</td>
+                </tr></tfoot>` : ''}
+            </table>
+        </div>
+        ${notas}`;
 }
 
 function pintarCierres() {
@@ -231,6 +239,7 @@ function pintarCierres() {
         return;
     }
 
+    const dia = sumarCajas(delDia);
     const turnos = [
         { clave: 'mañana', titulo: '🌅 Turno mañana' },
         { clave: 'tarde', titulo: '🌇 Turno tarde' },
@@ -238,24 +247,17 @@ function pintarCierres() {
     ];
     const secciones = turnos.map(({ clave, titulo }) => {
         const cajas = delDia.filter(c => (c.jornada || '') === clave);
-        if (!cajas.length) return clave ? `
-            <section class="bloque-turno vacio-turno">
-                <h4>${titulo}</h4>
-                <p class="vacio">No se abrió caja en este turno.</p>
-            </section>` : '';
-        return `
-            <section class="bloque-turno">
-                <h4>${titulo}</h4>
-                ${resumenHtml(sumarCajas(cajas))}
-                <div class="cajas-turno">${cajas.map(tarjetaCaja).join('')}</div>
-            </section>`;
+        if (!cajas.length) return clave ? `<section class="bloque-turno"><h4>${titulo}</h4><p class="vacio vacio-turno">No se abrió caja en este turno.</p></section>` : '';
+        return `<section class="bloque-turno"><h4>${titulo} <span>${pesos(sumarCajas(cajas).total)}</span></h4>${tablaTurno(cajas)}</section>`;
     }).join('');
 
     $('#lista-cierres').innerHTML = `
-        <section class="bloque-dia">
-            <h4>Total del día (las dos cajas, mañana y tarde)</h4>
-            ${resumenHtml(sumarCajas(delDia), 'dia')}
-        </section>
+        <div class="total-dia">
+            <div><span>Total del día</span><b>${pesos(dia.total)}</b><small>${dia.ventas} ventas · ${new Set(delDia.map(c => c.caja || 1)).size === 1 ? '1 caja' : 'las dos cajas'}</small></div>
+            <div><span>💵 Efectivo</span><b>${pesos(dia.efectivo)}</b></div>
+            <div><span>💳 Tarjetas</span><b>${pesos(dia.debito + dia.credito)}</b><small>Débito ${pesos(dia.debito)} · Crédito ${pesos(dia.credito)}</small></div>
+            <div><span>Cuadre efectivo</span>${dia.cerradas ? difHtml(dia.difEfectivo) : '<span class="dif-na">sin cierres</span>'}</div>
+        </div>
         ${secciones}`;
 }
 
