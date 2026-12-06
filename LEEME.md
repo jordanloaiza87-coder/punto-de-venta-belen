@@ -34,7 +34,7 @@ La caja acepta tres formas de pesar:
 |---|---|---|
 | **A mano** | Nada | Al elegir un producto por kilo, la cajera escribe los gramos que marca la balanza. |
 | **Balanza conectada al PC** | Balanza con salida de datos (RS-232 o USB) y Chrome o Edge | Botón **Balanza** en la barra → elegir el puerto. El peso aparece solo al agregar el producto. Velocidad en *Panel → Balanza*. |
-| **Balanza etiquetadora** | Balanza que imprime etiquetas con código de barras | La etiqueta (empieza con 2) se escanea como cualquier producto y trae el peso o el precio. Cada producto necesita su **código de balanza (PLU)**, que se anota en el admin del catálogo (Agregar / Editar Producto). El formato se ajusta y se prueba en *Panel → Balanza*. |
+| **Balanza etiquetadora** | Balanza que imprime etiquetas con código de barras | La etiqueta (empieza con 2) se escanea como cualquier producto y trae el peso o el precio. (Opción para el futuro: hoy las frutas y verduras se buscan por nombre en la caja.) El formato se ajusta y se prueba en *Panel → Balanza*. |
 
 ## Atajos de la caja
 

@@ -209,7 +209,7 @@ function procesarEntrada() {
             const prod = estado.porPlu[String(Number(bal.plu))];
             if (!prod) {
                 sonido(false);
-                aviso(`La etiqueta de balanza trae el código ${bal.plu}, que no está asignado a ningún producto (anótalo como PLU en el admin del catálogo).`, 'error');
+                aviso(`La etiqueta de balanza trae el código ${bal.plu}, que no está asignado a ningún producto. Busca el producto por su nombre.`, 'error');
                 limpiar();
                 return;
             }
