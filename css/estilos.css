@@ -245,32 +245,37 @@ body.rol-jefa .solo-jefa { display: inline-block; }
     padding: 2px 4px 12px 2px;
 }
 .resultados .vacio { grid-column: 1 / -1; }
+/* Tarjeta: nombre y precio son lo principal; la foto es una miniatura a la izquierda */
 .res-item {
     text-align: left;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-areas: "foto nombre" "foto precio" "foto meta";
+    grid-template-rows: auto auto 1fr;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
     border: 2px solid transparent;
     background: white;
     border-radius: 14px;
-    padding: 12px 13px;
+    padding: 11px 12px;
     box-shadow: var(--sombra);
-    min-height: 92px;
+    min-height: 84px;
+    overflow: hidden;
     transition: border-color 0.15s, transform 0.12s;
 }
 .res-item:hover { border-color: #ffcc80; }
-.res-img { display: block; width: calc(100% + 26px); height: 104px; margin: -12px -13px 6px; object-fit: cover; border-radius: 12px 12px 0 0; background: #f5efe8; }
-.res-img.sin-foto { display: flex; align-items: center; justify-content: center; font-family: var(--titulo); font-size: 2.2rem; color: #d7c3ae; }
-.res-item.sin-stock .res-img { filter: grayscale(1); }
+.res-img { grid-area: foto; align-self: center; display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: #f5efe8; }
+.res-img.sin-foto { display: flex; align-items: center; justify-content: center; font-family: var(--titulo); font-size: 1.5rem; color: #c8b29c; }
+.res-item.sin-stock .res-img { filter: grayscale(1); opacity: 0.6; }
 .res-item:active { transform: scale(0.97); }
 .res-item.seleccionado { border-color: var(--naranjo); background: #fff8ee; }
 .res-item.sin-precio { opacity: 0.55; }
-.res-item.sin-stock { opacity: 0.5; background: #fafafa; }
-.res-item.sin-stock .res-precio { color: var(--suave); }
-.res-nombre { font-weight: 800; line-height: 1.25; color: var(--cafe); }
-.res-precio { font-family: var(--titulo); font-size: 1.2rem; color: var(--naranjo-fuerte); margin-top: auto; }
+.res-item.sin-stock { background: #fcfaf8; }
+.res-nombre { grid-area: nombre; font-weight: 800; font-size: 1rem; line-height: 1.25; color: var(--cafe); }
+.res-precio { grid-area: precio; font-family: var(--titulo); font-size: 1.3rem; color: var(--naranjo-fuerte); }
 .res-precio small { font-size: 0.75rem; color: var(--suave); margin-left: 2px; }
-.res-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.72rem; font-weight: 800; }
+.res-meta { grid-area: meta; display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.74rem; font-weight: 800; }
 .res-peso { color: var(--morado); }
 .res-stock { color: var(--verde); }
 .res-stock.bajo { color: #e65100; }
@@ -300,7 +305,7 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .ticket-item.nuevo { animation: resaltar 0.9s ease-out; }
 @keyframes resaltar { from { background: #fff3c4; } to { background: transparent; } }
 .ti-info { min-width: 0; display: flex; flex-direction: column; }
-.ti-img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: #f5efe8; }
+.ti-img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: #f5efe8; display: block; }
 .ti-img.sin-foto, .opcion-img.sin-foto { display: flex; align-items: center; justify-content: center; font-family: var(--titulo); color: #c8b29c; font-size: 1.1rem; }
 .opcion-img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #f5efe8; flex: none; }
 .ti-nombre { font-weight: 800; line-height: 1.2; color: var(--cafe); }

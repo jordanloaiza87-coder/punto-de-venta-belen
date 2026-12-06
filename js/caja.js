@@ -169,7 +169,7 @@ function pintarResultados() {
             : `<span class="res-stock ${p.stock <= (p.stockMinimo ?? 5) ? 'bajo' : ''}">Stock ${p.porPeso ? kg(p.stock) : p.stock}</span>`;
         return `
         <button type="button" class="res-item ${i === seleccion && texto.trim() ? 'seleccionado' : ''} ${p.precio == null ? 'sin-precio' : ''} ${agotado ? 'sin-stock' : ''}" data-i="${i}" role="option">
-            ${imagenHtml(p.imagen, p.nombre, 'res-img', 240)}
+            ${imagenHtml(p.imagen, p.nombre, 'res-img', 56)}
             <span class="res-nombre">${esc(p.nombre)}</span>
             <span class="res-precio">${p.precio == null ? 'Sin precio' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}</span>
             <span class="res-meta">${p.porPeso ? '<span class="res-peso">Por kilo</span>' : ''}${stockTxt}</span>
@@ -258,7 +258,7 @@ function pintarOpcionesCodigo() {
         : opcionesCodigo.length
             ? opcionesCodigo.map((p, i) => `
                 <button type="button" class="codigo-opcion ${i === eleccionCodigo ? 'elegida' : ''}" data-i="${i}">
-                    ${imagenHtml(p.imagen, p.nombre, 'opcion-img', 96)}
+                    ${imagenHtml(p.imagen, p.nombre, 'opcion-img', 44)}
                     <span>${esc(p.nombre)}<small>${esc(p.categoria)}${p.codigos.length ? ` · ${p.codigos.length} código(s)` : ' · sin código'}</small></span>
                     <b>${p.precio == null ? 'Sin precio' : pesos(p.precio)}</b>
                 </button>`).join('')
@@ -295,7 +295,7 @@ function pintarCarrito() {
     const lista = $('#ticket-lista');
     lista.innerHTML = carrito.map(it => `
         <li class="ticket-item ${it.key === ultimoDestacado ? 'nuevo' : ''}" data-key="${it.key}">
-            ${imagenHtml((estado.porId[it.id] || {}).imagen, it.nombre, 'ti-img', 96)}
+            ${imagenHtml((estado.porId[it.id] || {}).imagen, it.nombre, 'ti-img', 40)}
             <div class="ti-info">
                 <span class="ti-nombre">${esc(it.nombre)}</span>
                 <span class="ti-detalle">${it.porPeso ? `${kg(it.cantidad)} × ${pesos(it.precio)}/kg` : `${pesos(it.precio)} c/u`}</span>

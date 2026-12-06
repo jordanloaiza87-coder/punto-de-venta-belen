@@ -94,10 +94,11 @@ export function urlImagen(url, ancho = 240) {
 }
 
 // <img> con respaldo: si falla la versión liviana usa la original, y si también falla muestra la inicial
-export function imagenHtml(url, nombre, clase, ancho) {
+export function imagenHtml(url, nombre, clase, tam = 48) {
     const inicial = esc((nombre || '?').trim().charAt(0).toUpperCase());
-    if (!url) return `<span class="${clase} sin-foto">${inicial}</span>`;
-    return `<img class="${clase}" src="${esc(urlImagen(url, ancho))}" data-original="${esc(url)}" data-inicial="${inicial}" alt="" loading="lazy" decoding="async"
+    const medida = `width="${tam}" height="${tam}" style="width:${tam}px;height:${tam}px;object-fit:cover"`;
+    if (!url) return `<span class="${clase} sin-foto" style="width:${tam}px;height:${tam}px">${inicial}</span>`;
+    return `<img class="${clase}" ${medida} src="${esc(urlImagen(url, tam * 2))}" data-original="${esc(url)}" data-inicial="${inicial}" alt="" loading="lazy" decoding="async"
         onerror="if(this.dataset.original && this.src !== this.dataset.original){this.src=this.dataset.original;}else{const s=document.createElement('span');s.className=this.className+' sin-foto';s.textContent=this.dataset.inicial;this.replaceWith(s);}">`;
 }
 
