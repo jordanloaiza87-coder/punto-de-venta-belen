@@ -4,7 +4,7 @@ import { STOCK_MINIMO_POR_DEFECTO } from './config.js';
 import { leerCodigoBalanza } from './balanza.js';
 import {
     $, $$, esc, pesos, kg, hora, fechaHora, fechaLarga, inicioDia, fechaInput, desdeFechaInput,
-    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja
+    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja, soloNumeros
 } from './util.js';
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -376,7 +376,7 @@ async function guardarStock(e) {
     if (!p) return;
     try {
         const cambios = {};
-        const minimo = $('#stock-minimo').value === '' ? null : Number($('#stock-minimo').value);
+        const minimo = $('#stock-minimo').value === '' ? null : (Number($('#stock-minimo').value) || 0);
         if (minimo !== p.stockMinimo) cambios.stockMinimo = minimo;
         const plu = $('#stock-plu').value.trim();
         if (plu !== (p.plu || '')) {
@@ -483,6 +483,8 @@ export function iniciarPanel() {
         if (b) abrirStock(b.dataset.stock);
     });
     $$('#modal-stock .metodo').forEach(b => b.addEventListener('click', () => elegirTipo(b.dataset.tipo)));
+    soloNumeros($('#stock-cantidad'));
+    soloNumeros($('#stock-minimo'));
     $('#stock-cantidad').addEventListener('input', previsualizarStock);
     $('#stock-por-peso').addEventListener('change', () => elegirTipo(tipoMovimiento));
     $('#form-stock').addEventListener('submit', guardarStock);

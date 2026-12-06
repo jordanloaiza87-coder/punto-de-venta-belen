@@ -86,6 +86,19 @@ export function totalesVacios() {
     return { efectivo: 0, debito: 0, credito: 0 };
 }
 
+// Deja solo números en un campo (y un punto/coma decimal con hasta 3 decimales si se permite)
+export function soloNumeros(input, conDecimales = true) {
+    if (!input) return;
+    input.addEventListener('input', () => {
+        let v = input.value.replace(',', '.').replace(conDecimales ? /[^0-9.]/g : /[^0-9]/g, '');
+        if (conDecimales) {
+            const i = v.indexOf('.');
+            if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 3);
+        }
+        if (v !== input.value) input.value = v;
+    });
+}
+
 // Aviso flotante
 let timerAviso;
 export function aviso(texto, tipo = 'ok') {
