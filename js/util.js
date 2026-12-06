@@ -86,6 +86,21 @@ export function totalesVacios() {
     return { efectivo: 0, debito: 0, credito: 0 };
 }
 
+// Foto del producto en tamaño liviano (misma optimización que usa el catálogo)
+export function urlImagen(url, ancho = 240) {
+    if (!url || typeof url !== 'string') return '';
+    if (url.startsWith('data:') || !url.startsWith('http')) return url;
+    return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${ancho}&q=75&output=webp`;
+}
+
+// <img> con respaldo: si falla la versión liviana usa la original, y si también falla muestra la inicial
+export function imagenHtml(url, nombre, clase, ancho) {
+    const inicial = esc((nombre || '?').trim().charAt(0).toUpperCase());
+    if (!url) return `<span class="${clase} sin-foto">${inicial}</span>`;
+    return `<img class="${clase}" src="${esc(urlImagen(url, ancho))}" data-original="${esc(url)}" data-inicial="${inicial}" alt="" loading="lazy" decoding="async"
+        onerror="if(this.dataset.original && this.src !== this.dataset.original){this.src=this.dataset.original;}else{const s=document.createElement('span');s.className=this.className+' sin-foto';s.textContent=this.dataset.inicial;this.replaceWith(s);}">`;
+}
+
 // Deja solo números en un campo (y un punto/coma decimal con hasta 3 decimales si se permite)
 export function soloNumeros(input, conDecimales = true) {
     if (!input) return;
