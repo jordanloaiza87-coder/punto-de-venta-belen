@@ -10,6 +10,7 @@ import { iniciarRetiros, seguirRetirosDelTurno, refrescarDisponible } from './re
 
 function mostrarVista(id) {
     $$('.vista').forEach(v => v.classList.toggle('activa', v.id === id));
+    if (id !== 'vista-cargando' && window.ocultarSplash) window.ocultarSplash();
 }
 
 function mostrarPantalla(nombre) {
@@ -272,5 +273,6 @@ function configurarEventos() {
 
 iniciar().catch(err => {
     console.error(err);
+    if (window.mostrarErrorSplash) window.mostrarErrorSplash('No se pudo iniciar la caja. Revisa tu conexión a internet y recarga la página.');
     document.querySelector('#vista-cargando p').textContent = 'No se pudo iniciar la caja. Revisa tu conexión a internet y recarga la página.';
 });

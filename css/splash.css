@@ -1,0 +1,415 @@
+/* Pantalla de carga animada: copia exacta de la del catálogo de precios (style.css). */
+#pantalla-carga {
+    --primary: #4e342e;
+    --accent: #ef6c00;
+    --accent-light: #ffa726;
+    --cream: #fff8ef;
+    --text-muted: #6d5e57;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --font-display: 'Fredoka', 'Nunito', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ============ PANTALLA DE CARGA: EL LOGO SE ARMA PIEZA POR PIEZA (splash.js) ============ */
+.splash {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 50% 40%, #ffffff 0%, var(--cream) 38%, #ffdcb3 100%);
+    transition: opacity 0.6s ease, visibility 0.6s;
+}
+
+.splash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Después de la primera vez del día, la pantalla se va enseguida */
+.splash.rapido {
+    transition-duration: 0.25s;
+}
+
+.splash.hide .splash-stage {
+    transform: scale(1.12);
+}
+
+.splash-stage {
+    width: min(300px, 76vw);
+    aspect-ratio: 1;
+    margin-bottom: 18px;
+    transition: transform 0.6s var(--ease-out);
+}
+
+.splash-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Todas las piezas escalan desde su propio centro */
+.splash-svg .sp-insignia,
+.splash-svg .sp-disco,
+.splash-svg .sp-chef,
+.splash-svg .sp-grano,
+.splash-svg .sp-destello,
+.splash-svg .sp-logo {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* 1. La insignia blanca aparece */
+.sp-insignia {
+    fill: #fffdf9;
+    stroke: #f0dcc6;
+    stroke-width: 2;
+    filter: drop-shadow(0 10px 18px rgba(78, 52, 46, 0.22));
+    animation: spPop 0.65s var(--ease-spring) both;
+}
+
+/* 2. El disco verde-amarillo crece */
+.sp-disco {
+    animation: spPop 0.75s var(--ease-spring) 0.2s both;
+}
+
+@keyframes spPop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* 3. El arco rojo se dibuja */
+.sp-arco {
+    fill: none;
+    stroke: #d7262f;
+    stroke-width: 13;
+    stroke-linecap: round;
+    stroke-dasharray: 640;
+    stroke-dashoffset: 640;
+    animation: spDibujar 1s var(--ease-out) 0.3s forwards;
+}
+
+@keyframes spDibujar {
+    to { stroke-dashoffset: 0; }
+}
+
+/* 4. El texto curvo aparece letra por letra */
+.sp-texto-curvo {
+    font-family: var(--font-display);
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.sp-char {
+    fill: #d7262f;
+    fill-opacity: 0;
+    animation: spLetraCurva 0.4s ease forwards;
+}
+
+@keyframes spLetraCurva {
+    0%   { fill-opacity: 0; fill: #ffa726; }
+    50%  { fill-opacity: 1; fill: #ffa726; }
+    100% { fill-opacity: 1; fill: #d7262f; }
+}
+
+/* 5. Trazos cafés y espiga de trigo */
+.sp-trazo {
+    fill: none;
+    stroke: #6b2a17;
+    stroke-linecap: round;
+    stroke-dasharray: 300;
+    stroke-dashoffset: 300;
+    animation: spDibujar 0.9s var(--ease-out) forwards;
+}
+
+.sp-trazo-1 { stroke-width: 4.5; animation-delay: 0.55s; }
+.sp-trazo-2 { stroke-width: 2.5; animation-delay: 0.75s; }
+
+.sp-tallo {
+    fill: none;
+    stroke: #6b2a17;
+    stroke-width: 4;
+    stroke-linecap: round;
+    animation: spDibujar 0.6s var(--ease-out) 0.9s forwards;
+}
+
+.sp-grano {
+    fill: #fff3e0;
+    stroke: #6b2a17;
+    stroke-width: 2.4;
+    transform: scale(0);
+    animation: spGrano 0.45s var(--ease-spring) forwards;
+}
+
+@keyframes spGrano {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+
+/* 6. El chef sube y cobra vida: pulgar arriba, cabeza, gorro y parpadeo */
+.sp-chef {
+    opacity: 0;
+    animation: spChefEntra 0.95s var(--ease-spring) 1.05s forwards;
+}
+
+@keyframes spChefEntra {
+    0%   { opacity: 0; transform: translateY(70px) scale(0.7) rotate(-6deg); }
+    50%  { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+/* Cada parte gira desde su articulación (coordenadas del SVG) */
+.sp-chef-cuerpo,
+.sp-chef-cabeza,
+.sp-chef-gorro,
+.sp-chef-brazo,
+.sp-parpadeo {
+    transform-box: view-box;
+}
+
+/* Respira */
+.sp-chef-cuerpo {
+    transform-origin: 180px 204px;
+    animation: spRespira 2.8s ease-in-out 2s infinite;
+}
+
+@keyframes spRespira {
+    0%, 100% { transform: scale(1, 1); }
+    50%      { transform: scale(1.012, 1.022); }
+}
+
+/* Pulgar arriba: el puño sube dos veces desde el codo */
+.sp-chef-brazo {
+    transform-origin: 125px 155.7px;
+    animation: spPulgar 2.6s ease-in-out 1.75s infinite;
+}
+
+@keyframes spPulgar {
+    0%, 46%, 100% { transform: rotate(0); }
+    10%           { transform: rotate(-9deg) translateY(-2px); }
+    19%           { transform: rotate(-2deg); }
+    28%           { transform: rotate(-9deg) translateY(-2px); }
+    38%           { transform: rotate(0); }
+}
+
+/* Mueve la cabeza de lado a lado, con ritmo */
+.sp-chef-cabeza {
+    transform-origin: 197.7px 126.4px;
+    animation: spCabeza 2.6s ease-in-out 1.9s infinite;
+}
+
+@keyframes spCabeza {
+    0%, 100% { transform: rotate(0); }
+    22%      { transform: rotate(5deg); }
+    50%      { transform: rotate(-1deg); }
+    72%      { transform: rotate(-4deg); }
+}
+
+/* Se saca el gorro para saludar cada tanto */
+.sp-chef-gorro {
+    transform-origin: 228px 73px;
+    animation: spGorro 5.2s ease-in-out 2.6s infinite;
+}
+
+@keyframes spGorro {
+    0%, 52%, 100% { transform: translate(0, 0) rotate(0); }
+    60%           { transform: translate(-2px, -15px) rotate(11deg); }
+    67%           { transform: translate(-2px, -17px) rotate(6deg); }
+    74%           { transform: translate(-2px, -15px) rotate(11deg); }
+    84%           { transform: translate(0, 1px) rotate(-1deg); }
+    90%           { transform: translate(0, 0) rotate(0); }
+}
+
+/* Parpadeo */
+.sp-parpadeo {
+    opacity: 0;
+    transform-origin: 203.8px 87.8px;
+    animation: spParpadeo 3.4s linear 2.2s infinite;
+}
+
+@keyframes spParpadeo {
+    0%, 90%, 100% { opacity: 0; }
+    92%, 96%      { opacity: 1; }
+}
+
+/* 7. El pan entra deslizándose */
+.sp-pan {
+    opacity: 0;
+    animation: spPanEntra 0.8s var(--ease-spring) 1.55s forwards;
+}
+
+.sp-pan-cuerpo {
+    fill: url(#spGradPan);
+    stroke: #5d3418;
+    stroke-width: 2.5;
+}
+
+.sp-pan-corte {
+    fill: none;
+    stroke: #f3d2a4;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+}
+
+@keyframes spPanEntra {
+    from { opacity: 0; transform: translateX(-150px) rotate(-12deg); }
+    to { opacity: 1; transform: translateX(0) rotate(0); }
+}
+
+/* 8. Las letras de "Belén" caen, se dibujan y se rellenan */
+.sp-letra {
+    opacity: 0;
+    animation: spLetraCae 0.8s var(--ease-spring) forwards;
+    animation-delay: calc(1.85s + var(--i) * 0.13s);
+}
+
+@keyframes spLetraCae {
+    0%   { opacity: 0; transform: translateY(-190px) rotate(var(--r)) scale(0.4); }
+    40%  { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+.sp-letra-borde,
+.sp-letra-tinta {
+    font-family: 'Lobster', 'Fredoka', cursive;
+    font-size: 124px;
+}
+
+/* contorno blanco exterior para que resalte sobre todo */
+.sp-letra-borde {
+    fill: #fff;
+    stroke: #fff;
+    stroke-width: 16;
+    stroke-linejoin: round;
+}
+
+.sp-letra-tinta {
+    fill: #e3262f;
+    fill-opacity: 0;
+    stroke: #241515;
+    stroke-width: 5;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    stroke-dasharray: 420;
+    stroke-dashoffset: 420;
+    animation: spTinta 0.9s ease forwards;
+    animation-delay: calc(1.95s + var(--i) * 0.13s);
+}
+
+@keyframes spTinta {
+    55%  { stroke-dashoffset: 0; fill-opacity: 0; }
+    100% { stroke-dashoffset: 0; fill-opacity: 1; }
+}
+
+/* 9. Final: rebote, brillo y destellos */
+.sp-logo {
+    animation: spFinal 0.6s var(--ease-out) 2.75s both;
+}
+
+@keyframes spFinal {
+    0%, 100% { transform: scale(1); }
+    40%      { transform: scale(1.045); }
+}
+
+.sp-brillo {
+    translate: -80px 0;
+    animation: spBrillo 3.4s ease-in-out 2.9s infinite;
+}
+
+@keyframes spBrillo {
+    0%        { translate: -80px 0; }
+    35%, 100% { translate: 520px 0; }
+}
+
+.sp-destello {
+    fill: var(--accent-light);
+    opacity: 0;
+    transform: scale(0);
+    animation: spDestello 0.9s ease-out forwards;
+}
+
+.sp-destello:nth-child(even) {
+    fill: #e3262f;
+}
+
+@keyframes spDestello {
+    0%   { opacity: 0; transform: scale(0) rotate(0); }
+    40%  { opacity: 1; transform: scale(1.2) rotate(45deg); }
+    100% { opacity: 0; transform: scale(0.4) rotate(90deg); }
+}
+
+/* Anillo que gira mientras se descarga el catálogo */
+.sp-spinner {
+    fill: none;
+    stroke: url(#spGradAnillo);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 190 1142;
+    transform-box: view-box;
+    transform-origin: 200px 196px;
+    opacity: 0;
+    animation: fadeIn 0.5s ease 2.9s forwards, spin 1.3s linear 2.9s infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.splash-text {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--primary);
+    letter-spacing: 0.4px;
+    opacity: 0;
+    animation: riseIn 0.6s var(--ease-out) 2.9s forwards;
+}
+
+.splash-dots i {
+    display: inline-block;
+    font-style: normal;
+    color: var(--accent);
+    animation: dotJump 1.2s ease-in-out infinite;
+}
+
+.splash-dots i:nth-child(2) { animation-delay: 0.15s; }
+.splash-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes dotJump {
+    0%, 60%, 100% { transform: translateY(0); }
+    30%           { transform: translateY(-8px); }
+}
+
+.splash-sub {
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    opacity: 0;
+    animation: riseIn 0.6s var(--ease-out) 3.05s forwards;
+}
+
+.splash.error .sp-spinner {
+    display: none;
+}
+
+.splash.error .splash-text,
+.splash.error .splash-sub {
+    opacity: 1;
+    animation: none;
+}
+
+.splash.error .splash-sub {
+    color: #c62828;
+}

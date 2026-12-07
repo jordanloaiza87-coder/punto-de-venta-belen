@@ -14,6 +14,7 @@ let idFotoActual = null; // retiro al que pertenece la foto que se está sacando
 
 function mostrarVista(id) {
     document.querySelectorAll('.vista').forEach(v => v.classList.toggle('activa', v.id === id));
+    if (id !== 'vista-cargando' && window.ocultarSplash) window.ocultarSplash();
 }
 
 // Achica la foto para que pese poco (cabe en la base de datos y sube rápido con datos móviles)
@@ -176,5 +177,6 @@ async function iniciar() {
 
 iniciar().catch(err => {
     console.error(err);
+    if (window.mostrarErrorSplash) window.mostrarErrorSplash('No se pudo abrir. Revisa la conexión a internet y recarga.');
     document.querySelector('#vista-cargando p').textContent = 'No se pudo abrir. Revisa la conexión a internet y recarga.';
 });
