@@ -635,6 +635,7 @@ body.rol-jefa .solo-caja { display: none !important; }
 .lista-stock { display: grid; gap: 14px; }
 .stock-categoria h4 { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--crema); color: var(--cafe); font-family: var(--titulo); font-weight: 600; font-size: 1rem; display: flex; justify-content: space-between; border-left: 4px solid var(--naranjo); }
 .stock-categoria h4 span { color: var(--suave); font-size: 0.85rem; }
+.stock-vacia { text-align: left; font-size: 0.9rem; padding: 8px 12px; }
 .stock-fila { display: grid; grid-template-columns: 48px 1fr 190px 150px; align-items: center; gap: 12px; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
 .stock-fila:last-child { border-bottom: none; }
 .stock-foto { border-radius: 10px; background: var(--crema); }

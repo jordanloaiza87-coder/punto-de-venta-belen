@@ -32,6 +32,10 @@ function aProducto(id, d) {
     };
 }
 
+function nombresCategorias(docs) {
+    return [...new Set(docs.map(d => (d.nombre || '').trim().toUpperCase()).filter(Boolean))];
+}
+
 // Agrupa las cantidades vendidas por producto (para descontar stock una sola vez por producto)
 function cantidadesPorProducto(items) {
     const m = {};
@@ -170,6 +174,12 @@ async function crearApiFirebase() {
         },
 
         actualizarProducto: (id, cambios) => F.updateDoc(ref('productos', id), cambios),
+
+        // Categorías del catálogo (también las que todavía no tienen productos)
+        escucharCategorias(cb) {
+            return F.onSnapshot(col('categorias'), s => cb(nombresCategorias(s.docs.map(d => d.data()))),
+                err => { console.error(err); cb([]); });
+        },
 
         // Solo la jefa: cambia el precio (queda igual que si se editara en el catálogo, con su historial)
         async cambiarPrecio(producto, precio, usuario) {
@@ -333,8 +343,8 @@ function valorRest(v) {
     if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, valorRest(x)]));
     return null;
 }
-async function productosRealesParaDemo() {
-    const base = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/productos?pageSize=300`;
+async function productosRealesParaDemo(coleccion = 'productos') {
+    const base = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/${coleccion}?pageSize=300`;
     const lista = [];
     let token = '';
     for (let pagina = 0; pagina < 20; pagina++) {
@@ -369,6 +379,8 @@ async function crearApiDemo() {
     try {
         const reales = await productosRealesParaDemo();
         if (reales.length) localStorage.setItem(P + 'productos', JSON.stringify(reales));
+        const cats = await productosRealesParaDemo('categorias');
+        if (cats.length) localStorage.setItem(P + 'categorias', JSON.stringify(nombresCategorias(cats)));
     } catch (e) {
         console.warn('Demo sin conexión: se usan productos de ejemplo', e);
     }
@@ -432,6 +444,7 @@ async function crearApiDemo() {
 
         escucharProductos: (cb) => escuchar('productos', () => cb(productos())),
         async actualizarProducto(id, cambios) { modificarProducto(id, p => Object.assign(p, cambios)); },
+        escucharCategorias: (cb) => escuchar('categorias', () => cb(leer('categorias', ['FRUTERIA']))),
         async cambiarPrecio(producto, precio) {
             modificarProducto(producto.id, p => { p.precio = '$' + Math.round(precio); p.precioActualizadoEn = Date.now(); });
             return 'ok';

@@ -18,7 +18,8 @@ let retiros = [];
 let subs = { ventas: null, cierres: null, turnos: null, retiros: null };
 let iniciado = false;
 let tabActiva = 'resumen';
-let categoriaStock = '';          // categoría elegida en los chips de Stock ('' = todas)
+let categoriaStock = '';
+let categoriasCatalogo = [];      // todas las categorías del catálogo, aunque estén vacías          // categoría elegida en los chips de Stock ('' = todas)
 const preciosEnEdicion = {};      // id -> precio escrito por la jefa y aún sin guardar
 
 const minimoDe = (p) => (p.stockMinimo != null ? p.stockMinimo : STOCK_MINIMO_POR_DEFECTO);
@@ -41,6 +42,7 @@ export function mostrarPanel() {
         iniciado = true;
         $('#panel-fecha').value = fechaInput(diaSeleccionado);
         suscribirDia();
+        subs.categorias = estado.api.escucharCategorias((lista) => { categoriasCatalogo = lista; pintarStock(); });
         subs.turnos = estado.api.escucharTurnosAbiertos((lista) => { turnosAbiertos = lista; pintarTurnos(); pintarCierres(); });
         cargarAjustes();
     }
@@ -361,7 +363,9 @@ function pintarStock() {
     const lista = filtrarStock();
     const porCategoria = {};
     lista.forEach(p => { (porCategoria[p.categoria] = porCategoria[p.categoria] || []).push(p); });
-    const todas = [...new Set(estado.productos.map(p => p.categoria))].sort((a, b) => a.localeCompare(b, 'es'));
+    const todas = [...new Set([...categoriasCatalogo, ...estado.productos.map(p => p.categoria)])].sort((a, b) => a.localeCompare(b, 'es'));
+    // Sin búsqueda ni filtro se muestran también las categorías vacías (por ejemplo FRUTERIA)
+    const mostrarVacias = !$('#stock-buscar').value.trim() && !$('#stock-filtro').value;
     if (categoriaStock && !todas.includes(categoriaStock)) categoriaStock = '';
 
     $('#stock-chips').innerHTML = ['', ...todas].map(c => {
@@ -369,15 +373,15 @@ function pintarStock() {
         return `<button type="button" class="chip ${c === categoriaStock ? 'activo' : ''}" data-cat="${esc(c)}">${c ? esc(c) : 'Todas'} <small>${n}</small></button>`;
     }).join('');
 
-    const categorias = Object.keys(porCategoria).sort((a, b) => a.localeCompare(b, 'es'))
+    const categorias = (mostrarVacias ? todas : Object.keys(porCategoria).sort((a, b) => a.localeCompare(b, 'es')))
         .filter(c => !categoriaStock || c === categoriaStock);
     $('#stock-total').textContent = `${lista.length} ${lista.length === 1 ? 'producto' : 'productos'}`;
     $('#lista-stock').innerHTML = categorias.length
         ? categorias.map(cat => {
-            const prods = porCategoria[cat].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { sensitivity: 'base' }));
+            const prods = (porCategoria[cat] || []).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { sensitivity: 'base' }));
             return `<section class="stock-categoria">
                 <h4>${esc(cat)} <span>${prods.length}</span></h4>
-                ${prods.map(filaStock).join('')}
+                ${prods.length ? prods.map(filaStock).join('') : '<p class="vacio stock-vacia">Todavía no hay productos en esta categoría. Se agregan en el admin del catálogo (Agregar / Editar Producto).</p>'}
             </section>`;
         }).join('')
         : '<p class="vacio">No hay productos para mostrar.</p>';
