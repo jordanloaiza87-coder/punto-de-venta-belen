@@ -72,7 +72,7 @@ Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equip
 
 - `index.html` — todas las pantallas de la caja y el panel.
 - La app del celular del negocio (confirmar retiros con foto) está en otro repositorio: `retiros-belen`.
-- `manifest.webmanifest` — permite instalar la caja como programa en el computador (Chrome o Edge → *Instalar Caja Belén*).
+- `manifest.webmanifest`, `sw.js`, `js/instalar.js` — permiten instalar la caja como programa en el computador (botón **Instalar la caja en este computador** en la pantalla de entrada, o en Chrome/Edge el ícono de instalar de la barra de direcciones).
 - `js/retiros.js` — retiros en la caja.
 - `js/datos.js` — conexión con Firebase y modo demostración.
 - `js/caja.js` — venta y cobro. `js/cierre.js` — cierre de caja. `js/panel.js` — panel de la jefa.

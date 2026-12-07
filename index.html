@@ -6,16 +6,17 @@
     <title>Caja Belén</title>
     <meta name="theme-color" content="#4e342e">
     <link rel="icon" type="image/png" href="img/icono.png">
+    <script src="js/instalar.js?v=17"></script>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Lobster&text=Bel%C3%A9n&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=16">
-    <link rel="stylesheet" href="css/splash.css?v=16">
+    <link rel="stylesheet" href="css/estilos.css?v=17">
+    <link rel="stylesheet" href="css/splash.css?v=17">
 </head>
 <body>
-    <script src="js/splash.js?v=16" data-sub="Preparando la caja"></script>
+    <script src="js/splash.js?v=17" data-sub="Preparando la caja"></script>
 
     <!-- ============ CARGANDO ============ -->
     <div id="vista-cargando" class="vista activa">
@@ -38,6 +39,7 @@
                     <input type="password" id="login-clave" required autocomplete="current-password">
                 </label>
                 <button type="submit" class="btn btn-primario btn-grande">Entrar</button>
+                <button type="button" class="btn btn-secundario btn-grande" data-instalar hidden>Instalar la caja en este computador</button>
                 <a href="?demo" class="login-demo-link">Practicar en modo demostración</a>
             </div>
 
@@ -453,16 +455,16 @@
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=16",
-            "./js/balanza.js": "./js/balanza.js?v=16",
-            "./js/caja.js": "./js/caja.js?v=16",
-            "./js/cierre.js": "./js/cierre.js?v=16",
-            "./js/config.js": "./js/config.js?v=16",
-            "./js/datos.js": "./js/datos.js?v=16",
-            "./js/estado.js": "./js/estado.js?v=16",
-            "./js/panel.js": "./js/panel.js?v=16",
-            "./js/retiros.js": "./js/retiros.js?v=16",
-            "./js/util.js": "./js/util.js?v=16"
+            "./js/app.js": "./js/app.js?v=17",
+            "./js/balanza.js": "./js/balanza.js?v=17",
+            "./js/caja.js": "./js/caja.js?v=17",
+            "./js/cierre.js": "./js/cierre.js?v=17",
+            "./js/config.js": "./js/config.js?v=17",
+            "./js/datos.js": "./js/datos.js?v=17",
+            "./js/estado.js": "./js/estado.js?v=17",
+            "./js/panel.js": "./js/panel.js?v=17",
+            "./js/retiros.js": "./js/retiros.js?v=17",
+            "./js/util.js": "./js/util.js?v=17"
         }
     }
     </script>
