@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=12">
+    <link rel="stylesheet" href="css/estilos.css?v=13">
 </head>
 <body>
 
@@ -128,10 +128,23 @@
                     <button type="button" class="tab" data-tab="stock">Stock</button>
                     <button type="button" class="tab" data-tab="ajustes">Balanza</button>
                 </div>
-                <label class="selector-fecha">
-                    <span>Día</span>
-                    <input type="date" id="panel-fecha">
-                </label>
+            </div>
+
+            <!-- Filtro por día (para Resumen, Ventas, Cierres y Retiros) -->
+            <div class="filtro-dia" id="filtro-dia">
+                <div class="filtro-dia-texto">
+                    <span>Mostrando el día</span>
+                    <strong id="dia-texto"></strong>
+                </div>
+                <div class="filtro-dia-botones">
+                    <button type="button" class="btn btn-borde" id="dia-anterior" title="Día anterior">&lsaquo; Anterior</button>
+                    <button type="button" class="btn btn-borde" id="dia-hoy">Hoy</button>
+                    <button type="button" class="btn btn-borde" id="dia-siguiente" title="Día siguiente">Siguiente &rsaquo;</button>
+                    <label class="selector-fecha">
+                        <span>Buscar día</span>
+                        <input type="date" id="panel-fecha">
+                    </label>
+                </div>
             </div>
 
             <!-- Resumen -->
@@ -168,7 +181,7 @@
             <section class="tab-contenido" data-tab="ventas">
                 <div class="caja-panel">
                     <div class="fila-filtros">
-                        <h3>Ventas del día</h3>
+                        <h3 id="titulo-ventas">Ventas del día</h3>
                         <select id="filtro-metodo">
                             <option value="">Todos los pagos</option>
                             <option value="efectivo">Efectivo</option>
@@ -217,7 +230,7 @@
             <section class="tab-contenido" data-tab="retiros">
                 <div class="caja-panel">
                     <div class="fila-filtros">
-                        <h3>Retiros de caja del día</h3>
+                        <h3 id="titulo-retiros">Retiros de caja del día</h3>
                         <select id="filtro-retiros">
                             <option value="">Todos</option>
                             <option value="pendiente">Esperando foto</option>
@@ -437,16 +450,16 @@
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=12",
-            "./js/balanza.js": "./js/balanza.js?v=12",
-            "./js/caja.js": "./js/caja.js?v=12",
-            "./js/cierre.js": "./js/cierre.js?v=12",
-            "./js/config.js": "./js/config.js?v=12",
-            "./js/datos.js": "./js/datos.js?v=12",
-            "./js/estado.js": "./js/estado.js?v=12",
-            "./js/panel.js": "./js/panel.js?v=12",
-            "./js/retiros.js": "./js/retiros.js?v=12",
-            "./js/util.js": "./js/util.js?v=12"
+            "./js/app.js": "./js/app.js?v=13",
+            "./js/balanza.js": "./js/balanza.js?v=13",
+            "./js/caja.js": "./js/caja.js?v=13",
+            "./js/cierre.js": "./js/cierre.js?v=13",
+            "./js/config.js": "./js/config.js?v=13",
+            "./js/datos.js": "./js/datos.js?v=13",
+            "./js/estado.js": "./js/estado.js?v=13",
+            "./js/panel.js": "./js/panel.js?v=13",
+            "./js/retiros.js": "./js/retiros.js?v=13",
+            "./js/util.js": "./js/util.js?v=13"
         }
     }
     </script>

@@ -451,6 +451,14 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 .tab { border: 2px solid var(--linea); background: white; border-radius: 12px; padding: 9px 16px; font-weight: 800; color: var(--cafe); }
 .tab.activo { background: var(--cafe); border-color: var(--cafe); color: white; }
 .selector-fecha { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--cafe); }
+.filtro-dia { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: white; border-radius: var(--radio); box-shadow: var(--sombra); padding: 10px 14px; margin: 12px 0 14px; border-left: 5px solid var(--naranjo); }
+.filtro-dia[hidden] { display: none; }
+.filtro-dia-texto { display: flex; flex-direction: column; }
+.filtro-dia-texto span { font-size: 0.8rem; font-weight: 800; color: var(--suave); }
+.filtro-dia-texto strong { font-family: var(--titulo); font-weight: 600; font-size: 1.25rem; color: var(--cafe-oscuro); }
+.filtro-dia-botones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filtro-dia-botones .btn { padding: 8px 14px; }
+.filtro-dia-botones .btn:disabled { opacity: 0.45; cursor: default; }
 .tab-contenido { display: none; flex-direction: column; gap: 14px; }
 .tab-contenido.activo { display: flex; }
 

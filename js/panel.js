@@ -25,6 +25,28 @@ const preciosEnEdicion = {};      // id -> precio escrito por la jefa y aún sin
 const minimoDe = (p) => (p.stockMinimo != null ? p.stockMinimo : STOCK_MINIMO_POR_DEFECTO);
 const ventasValidas = () => ventas.filter(v => !v.anulada);
 
+// ---------- Filtro por día ----------
+function pintarDia() {
+    const hoy = inicioDia();
+    const largo = fechaLarga(diaSeleccionado);
+    $('#panel-fecha').value = fechaInput(diaSeleccionado);
+    $('#panel-fecha').max = fechaInput(hoy);
+    $('#dia-texto').textContent = largo + (diaSeleccionado === hoy ? ' (hoy)' : diaSeleccionado === hoy - DIA ? ' (ayer)' : '');
+    $('#dia-hoy').disabled = diaSeleccionado === hoy;
+    $('#dia-siguiente').disabled = diaSeleccionado >= hoy;
+    $('#titulo-ventas').textContent = `Ventas · ${largo}`;
+    $('#titulo-retiros').textContent = `Retiros de caja · ${largo}`;
+}
+
+function cambiarDia(ts) {
+    const dia = inicioDia(Math.min(ts, Date.now()));
+    if (dia === diaSeleccionado) { pintarDia(); return; }
+    diaSeleccionado = dia;
+    pintarDia();
+    suscribirDia();
+    pintarCierres();
+}
+
 // ---------- Suscripciones ----------
 function suscribirDia() {
     if (subs.ventas) subs.ventas();
@@ -40,7 +62,7 @@ export function mostrarPanel() {
     if (!esJefa()) return;
     if (!iniciado) {
         iniciado = true;
-        $('#panel-fecha').value = fechaInput(diaSeleccionado);
+        pintarDia();
         suscribirDia();
         subs.categorias = estado.api.escucharCategorias((lista) => { categoriasCatalogo = lista; pintarStock(); });
         subs.turnos = estado.api.escucharTurnosAbiertos((lista) => { turnosAbiertos = lista; pintarTurnos(); pintarCierres(); });
@@ -497,13 +519,19 @@ export function iniciarPanel() {
         tabActiva = t.dataset.tab;
         $$('.tab').forEach(x => x.classList.toggle('activo', x === t));
         $$('.tab-contenido').forEach(c => c.classList.toggle('activo', c.dataset.tab === tabActiva));
+        // Stock y Balanza no dependen del día
+        $('#filtro-dia').hidden = ['stock', 'ajustes'].includes(tabActiva);
     }));
 
     $('#panel-fecha').addEventListener('change', (e) => {
         if (!e.target.value) return;
-        diaSeleccionado = desdeFechaInput(e.target.value);
-        suscribirDia();
+        cambiarDia(desdeFechaInput(e.target.value));
     });
+    // Un día se suma con la fecha (no con 24 h) para no fallar en los cambios de horario
+    const moverDia = (n) => { const d = new Date(diaSeleccionado); d.setDate(d.getDate() + n); cambiarDia(d.getTime()); };
+    $('#dia-anterior').addEventListener('click', () => moverDia(-1));
+    $('#dia-siguiente').addEventListener('click', () => moverDia(1));
+    $('#dia-hoy').addEventListener('click', () => cambiarDia(Date.now()));
 
     $('#filtro-metodo').addEventListener('change', pintarVentas);
     $('#tabla-ventas').addEventListener('click', (e) => {
