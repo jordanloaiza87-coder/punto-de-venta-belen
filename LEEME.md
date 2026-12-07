@@ -72,7 +72,8 @@ Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equip
 
 - `index.html` — todas las pantallas de la caja y el panel.
 - La app del celular del negocio (confirmar retiros con foto) está en otro repositorio: `retiros-belen`.
-- `manifest.webmanifest`, `sw.js`, `js/instalar.js` — permiten instalar la caja como programa en el computador (botón **Instalar la caja en este computador** en la pantalla de entrada, o en Chrome/Edge el ícono de instalar de la barra de direcciones).
+- `sw.js` guarda el programa en el computador para que **abra y funcione sin internet**. Las ventas, retiros, aperturas y cierres hechos sin conexión quedan guardados en el equipo y se suben solos al volver internet (arriba se ve *Sin internet · N cambios guardados* y luego *Subiendo...*). Para entrar por primera vez en un equipo sí se necesita internet; sin conexión no hay que cerrar sesión.
+- `manifest.webmanifest`, `js/instalar.js` — permiten instalar la caja como programa en el computador (botón **Instalar la caja en este computador** en la pantalla de entrada, o en Chrome/Edge el ícono de instalar de la barra de direcciones).
 - `js/retiros.js` — retiros en la caja.
 - `js/datos.js` — conexión con Firebase y modo demostración.
 - `js/caja.js` — venta y cobro. `js/cierre.js` — cierre de caja. `js/panel.js` — panel de la jefa.

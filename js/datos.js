@@ -48,12 +48,13 @@ export function validarMontoInicial(monto) {
     return Number(monto) > 0 ? null : 'La caja debe empezar con un monto mayor a $0.';
 }
 
-export function validarApertura(caja, abiertas) {
+// sinConexion: sin internet no se puede saber si la Caja 1 ya abrió, así que la Caja 2 no la espera
+export function validarApertura(caja, abiertas, sinConexion = false) {
     if (abiertas.some(t => (t.caja || 1) === caja)) {
         const t = abiertas.find(x => (x.caja || 1) === caja);
         return `La Caja ${caja} ya está abierta por ${t.cajeraNombre}.`;
     }
-    if (caja === 2 && !abiertas.some(t => (t.caja || 1) === 1)) {
+    if (caja === 2 && !sinConexion && !abiertas.some(t => (t.caja || 1) === 1)) {
         return 'La Caja 2 está esperando que la Caja 1 se abra con su monto inicial.';
     }
     return null;
@@ -143,15 +144,42 @@ async function crearApiFirebase() {
         }
     }
 
-    // Firebase confirma recién cuando llega al servidor; sin internet queda en cola y se envía después
+    // ---------- Cambios guardados en el equipo que todavía no llegan a internet ----------
+    let pendientes = 0;            // escrituras de esta sesión sin confirmar por el servidor
+    let pendientesAnteriores = false; // quedaron cambios sin subir de una vez anterior
+    const oyentesPendientes = new Set();
+    const avisarPendientes = () => oyentesPendientes.forEach(cb => cb({ cantidad: pendientes, anteriores: pendientesAnteriores }));
+    function seguirEnvio(envio) {
+        pendientes++;
+        avisarPendientes();
+        envio.catch(err => console.error('Error al sincronizar:', err))
+            .finally(() => { pendientes--; avisarPendientes(); });
+        return envio;
+    }
+
+    // Firebase confirma recién cuando llega al servidor; sin internet queda guardado en el equipo
+    // y se envía solo al volver la conexión. La caja no se queda esperando.
     async function confirmar(lote) {
-        const envio = lote.commit();
-        const resultado = await Promise.race([
+        const envio = seguirEnvio(lote.commit());
+        return Promise.race([
             envio.then(() => 'ok'),
-            new Promise(r => setTimeout(() => r('pendiente'), 4000))
+            new Promise(r => setTimeout(() => r('pendiente'), navigator.onLine ? 4000 : 300))
         ]);
-        if (resultado === 'pendiente') envio.catch(err => console.error('Error al sincronizar:', err));
-        return resultado;
+    }
+
+    // Lecturas: con internet pregunta al servidor (máx. 5 s); sin internet usa lo guardado en el equipo
+    const conLimite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('lento')), ms))]);
+    async function leerConsulta(q) {
+        if (!navigator.onLine) return F.getDocsFromCache(q);
+        try { return await conLimite(F.getDocs(q), 5000); }
+        catch (err) { if (err.code === 'permission-denied') throw err; return F.getDocsFromCache(q); }
+    }
+    async function leerDoc(r) {
+        if (navigator.onLine) {
+            try { return await conLimite(F.getDoc(r), 5000); }
+            catch (err) { if (err.code === 'permission-denied') throw err; }
+        }
+        return F.getDocFromCache(r).catch(() => null);
     }
 
     return {
@@ -159,8 +187,20 @@ async function crearApiFirebase() {
 
         // ---------- Sesión ----------
         alCambiarSesion(cb) {
-            return A.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email } : null));
+            return A.onAuthStateChanged(auth, (u) => {
+                if (u) {
+                    // ¿Quedaron cambios sin subir de antes (por ejemplo se apagó el equipo sin internet)?
+                    let listo = false;
+                    F.waitForPendingWrites(db).then(() => { listo = true; if (pendientesAnteriores) { pendientesAnteriores = false; avisarPendientes(); } }).catch(() => {});
+                    setTimeout(() => { if (!listo) { pendientesAnteriores = true; avisarPendientes(); } }, 1500);
+                }
+                cb(u ? { uid: u.uid, email: u.email } : null);
+            });
         },
+
+        // Avisa cuántos cambios faltan por subir a internet
+        alCambiarPendientes(cb) { oyentesPendientes.add(cb); cb({ cantidad: pendientes, anteriores: pendientesAnteriores }); },
+        hayPendientes: () => pendientes > 0 || pendientesAnteriores,
         entrar: (email, clave) => A.signInWithEmailAndPassword(auth, email, clave),
         salir: () => A.signOut(auth),
 
@@ -173,7 +213,11 @@ async function crearApiFirebase() {
                 err => { console.error(err); cb(null, err); });
         },
 
-        actualizarProducto: (id, cambios) => F.updateDoc(ref('productos', id), cambios),
+        async actualizarProducto(id, cambios) {
+            const lote = F.writeBatch(db);
+            lote.update(ref('productos', id), cambios);
+            return confirmar(lote);
+        },
 
         // Categorías del catálogo (también las que todavía no tienen productos)
         escucharCategorias(cb) {
@@ -210,16 +254,20 @@ async function crearApiFirebase() {
         // ---------- Turnos de caja ----------
         // El turno abierto de esa caja (Caja 1 o Caja 2)
         async turnoAbierto(caja) {
-            const s = await F.getDocs(F.query(col('turnos'), F.where('caja', '==', caja), F.where('estado', '==', 'abierto'), F.limit(1)));
+            const s = await leerConsulta(F.query(col('turnos'), F.where('caja', '==', caja), F.where('estado', '==', 'abierto'), F.limit(1)));
             return s.empty ? null : { id: s.docs[0].id, ...s.docs[0].data() };
         },
 
         async abrirTurno(usuario, montoInicial, caja, jornada) {
-            const s = await F.getDocs(F.query(col('turnos'), F.where('estado', '==', 'abierto')));
-            const problema = validarMontoInicial(montoInicial) || validarApertura(caja, s.docs.map(d => d.data()));
+            const s = await leerConsulta(F.query(col('turnos'), F.where('estado', '==', 'abierto')));
+            const sinConexion = !navigator.onLine || s.metadata.fromCache;
+            const problema = validarMontoInicial(montoInicial) || validarApertura(caja, s.docs.map(d => d.data()), sinConexion);
             if (problema) throw new Error(problema);
             const datos = nuevoTurno(usuario, montoInicial, caja, jornada);
-            const r = await F.addDoc(col('turnos'), datos);
+            const r = F.doc(col('turnos'));
+            const lote = F.writeBatch(db);
+            lote.set(r, datos);
+            await confirmar(lote);
             return { id: r.id, ...datos };
         },
 
@@ -227,7 +275,11 @@ async function crearApiFirebase() {
             return F.onSnapshot(ref('turnos', id), d => cb(d.exists() ? { id: d.id, ...d.data() } : null));
         },
 
-        cerrarTurno: (id, datos) => F.updateDoc(ref('turnos', id), { ...datos, estado: 'cerrado', cerradoTs: Date.now() }),
+        async cerrarTurno(id, datos) {
+            const lote = F.writeBatch(db);
+            lote.update(ref('turnos', id), { ...datos, estado: 'cerrado', cerradoTs: Date.now() });
+            return confirmar(lote);
+        },
 
         escucharTurnosAbiertos(cb) {
             return F.onSnapshot(F.query(col('turnos'), F.where('estado', '==', 'abierto')),
@@ -321,10 +373,14 @@ async function crearApiFirebase() {
 
         // ---------- Configuración ----------
         async leerConfig() {
-            const s = await F.getDoc(ref('config', 'caja')).catch(() => null);
+            const s = await leerDoc(ref('config', 'caja')).catch(() => null);
             return { ...BALANZA_POR_DEFECTO, ...(s && s.exists() ? s.data() : {}) };
         },
-        guardarConfig: (cfg) => F.setDoc(ref('config', 'caja'), cfg, { merge: true })
+        async guardarConfig(cfg) {
+            const lote = F.writeBatch(db);
+            lote.set(ref('config', 'caja'), cfg, { merge: true });
+            return confirmar(lote);
+        }
     };
 }
 
@@ -440,6 +496,8 @@ async function crearApiDemo() {
             sessionStorage.removeItem(P + 'sesion');
             (subs['sesion-local'] || []).forEach(fn => fn());
         },
+        alCambiarPendientes(cb) { cb({ cantidad: 0, anteriores: false }); },
+        hayPendientes: () => false,
         async perfil(cuenta) { return perfilDeCuenta(cuenta); },
 
         escucharProductos: (cb) => escuchar('productos', () => cb(productos())),

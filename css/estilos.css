@@ -183,9 +183,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--naranjo); box-sh
 body.rol-jefa .solo-jefa { display: inline-block; }
 
 .barra-acciones { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.estado-red { font-size: 0.78rem; font-weight: 800; padding: 5px 10px; border-radius: 999px; }
+.estado-red { font-size: 0.78rem; font-weight: 800; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
 .estado-red.en-linea { background: rgba(102, 187, 106, 0.2); color: #a5d6a7; }
 .estado-red.sin-red { background: #ffb300; color: #3e2723; }
+.estado-red.subiendo { background: #90caf9; color: #0d2a4a; }
 .btn-balanza {
     border: 2px solid rgba(255, 255, 255, 0.25);
     background: transparent;
@@ -594,7 +595,7 @@ body.rol-jefa .solo-jefa { display: inline-block; }
 /* ---------- Pantallas más chicas (tablet / notebook pequeño) ---------- */
 @media (max-width: 1000px) {
     .ticket { width: 340px; }
-    .estado-red { display: none; }
+    .estado-red.en-linea { display: none; }   /* sin internet o subiendo se ve siempre */
 }
 
 @media (max-width: 760px) {

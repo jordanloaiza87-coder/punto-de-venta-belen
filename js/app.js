@@ -144,10 +144,14 @@ function pintarApertura() {
     const n = estado.usuario && estado.usuario.caja ? estado.usuario.caja : 1;
     const caja1 = cajasAbiertas.find(t => (t.caja || 1) === 1);
     const esCaja2 = n === 2;
-    const problema = validarApertura(n, cajasAbiertas);
+    const sinConexion = !navigator.onLine;
+    const problema = validarApertura(n, cajasAbiertas, sinConexion);
     $('#abrir-titulo').textContent = `Abrir Caja ${n}`;
     $('#abrir-turno-caja1').hidden = esCaja2;
-    $('#abrir-turno-caja2').hidden = true;   // la Caja 2 toma sola el turno de la Caja 1, sin mensaje
+    // Sin internet la Caja 2 no puede saber si la Caja 1 abrió: puede abrir igual
+    const avisoSinRed = esCaja2 && sinConexion && !caja1;
+    $('#abrir-turno-caja2').hidden = !avisoSinRed;
+    $('#abrir-turno-caja2').textContent = avisoSinRed ? 'Sin internet: no se puede saber si la Caja 1 ya abrió. Puedes abrir esta caja igual; todo se sube al volver la conexión.' : '';
     $('#abrir-aviso').textContent = !problema ? ''
         : esCaja2 && !caja1 ? 'Esperando el monto inicial de la Caja 1. Esta caja se habilita sola cuando la Caja 1 abra.'
         : problema;
@@ -170,7 +174,9 @@ function configurarEventos() {
             await api().entrar($('#login-email').value.trim(), $('#login-clave').value);
         } catch (err) {
             const c = err.code || '';
-            $('#login-error').textContent = c.includes('invalid') || c.includes('wrong') || c.includes('not-found')
+            $('#login-error').textContent = !navigator.onLine || c.includes('network')
+                ? 'Sin internet. Para entrar por primera vez en este equipo se necesita conexión. Si la cuenta ya estaba abierta aquí, no hace falta salir.'
+                : c.includes('invalid') || c.includes('wrong') || c.includes('not-found')
                 ? 'Correo o contraseña incorrectos.'
                 : c.includes('too-many') ? 'Demasiados intentos. Espera un momento.' : 'No se pudo entrar. Revisa tu conexión.';
         } finally {
@@ -185,6 +191,7 @@ function configurarEventos() {
             ? '¿Salir de la caja? (La caja queda abierta; para cuadrar usa "Cerrar caja")'
             : '¿Salir?';
         if (!confirm(pregunta)) return;
+        if (api().hayPendientes() && !confirm('Hay ventas o cambios guardados en este equipo que todavía no se suben a internet.\n\nSi sales, se subirán recién cuando esta misma cuenta vuelva a entrar en este equipo. Lo mejor es esperar a que vuelva la conexión.\n\n¿Salir igual?')) return;
         if (desuscribirTurno) { desuscribirTurno(); desuscribirTurno = null; }
         await api().salir();
     };
@@ -205,7 +212,7 @@ function configurarEventos() {
     $('#form-abrir').addEventListener('submit', async (e) => {
         e.preventDefault();
         const cajaElegida = estado.usuario.caja;
-        const problema = validarApertura(cajaElegida, cajasAbiertas);
+        const problema = validarApertura(cajaElegida, cajasAbiertas, !navigator.onLine);
         if (problema) { $('#abrir-aviso').textContent = problema; return; }
         const monto = parsePrecio($('#abrir-monto').value) || 0;
         // La caja no puede empezar vacía: tiene que haber sencillo para dar vuelto
@@ -236,14 +243,34 @@ function configurarEventos() {
         if (abierto && abierto.id !== 'modal-abrir') { cerrarModal(abierto.id); enfocarBuscador(); }
     });
 
-    // Estado de internet
+    // Estado de internet y cambios por subir
+    let pend = { cantidad: 0, anteriores: false };
     const pintarRed = () => {
         const el = $('#estado-red');
-        el.className = 'estado-red ' + (navigator.onLine ? 'en-linea' : 'sin-red');
-        el.textContent = navigator.onLine ? 'En línea' : 'Sin internet: las ventas se guardan y se envían al volver';
+        const n = pend.cantidad;
+        const cambios = n === 1 ? '1 cambio guardado' : `${n} cambios guardados`;
+        if (!navigator.onLine) {
+            el.className = 'estado-red sin-red';
+            el.textContent = n ? `Sin internet · ${n} por subir` : 'Sin internet';
+            el.title = `La caja sigue funcionando. ${n ? cambios + ' en este computador; ' : ''}todo se sube solo cuando vuelva internet. No cierres sesión.`;
+        } else if (n || pend.anteriores) {
+            el.className = 'estado-red subiendo';
+            el.textContent = n ? `Subiendo ${n}...` : 'Subiendo...';
+            el.title = 'Se están enviando a internet los cambios hechos sin conexión.';
+        } else {
+            el.className = 'estado-red en-linea';
+            el.textContent = 'En línea';
+            el.title = 'Todo está subido a internet.';
+        }
     };
-    window.addEventListener('online', pintarRed);
-    window.addEventListener('offline', pintarRed);
+    const alCambiarRed = () => {
+        pintarRed();
+        if ($('#modal-abrir').classList.contains('abierto') && estado.usuario) pintarApertura();
+        aviso(navigator.onLine ? 'Volvió internet: subiendo lo guardado' : 'Sin internet: la caja sigue funcionando y guarda todo en este equipo', navigator.onLine ? 'ok' : 'info');
+    };
+    window.addEventListener('online', alCambiarRed);
+    window.addEventListener('offline', alCambiarRed);
+    estado.api.alCambiarPendientes((p) => { pend = p; pintarRed(); });
     pintarRed();
 
     // Balanza
