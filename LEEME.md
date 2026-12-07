@@ -8,7 +8,7 @@ Solo entran **4 cuentas fijas** (ninguna cuenta del admin del catálogo puede en
 |---|---|
 | `caja1@belen.cl` | **Caja 1**: elige el turno, vende, hace retiros y cierra su caja. |
 | `caja2@belen.cl` | **Caja 2**: se habilita cuando la Caja 1 abre; vende, hace retiros y cierra su caja. |
-| `jefa@belen.cl` | **Jefa**: entra directo al panel (ventas, cajas abiertas, cierres, retiros con sus fotos, stock). No vende. |
+| `jessica@belen.cl` | **Jefa**: entra directo al panel (ventas, cajas abiertas, cierres, retiros con sus fotos, stock). No vende. |
 | `celular@belen.cl` | **Celular del negocio**: solo la app de retiros (`celular.html`) para confirmar retiros con la foto de la boleta. |
 
 Los correos están en `js/config.js` y en `firestore.rules`; si se cambia uno, hay que cambiarlo en los dos.
@@ -21,7 +21,7 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
 
 1. **Reglas de seguridad de Firebase.** En la consola de Firebase → *Firestore Database* → *Reglas*, reemplaza el contenido por el del archivo [`firestore.rules`](firestore.rules) y toca **Publicar**. Sin esto, la caja no puede guardar ventas.
    - Mantiene el catálogo igual que antes: cualquiera ve los precios y solo personas con cuenta los editan.
-2. **Crear las 4 cuentas.** En Firebase → *Authentication* → *Users* → **Add user**, crea `caja1@belen.cl`, `caja2@belen.cl`, `jefa@belen.cl` y `celular@belen.cl`, cada una con su contraseña.
+2. **Crear las 3 cuentas que faltan.** En Firebase → *Authentication* → *Users* → **Add user**, crea `caja1@belen.cl`, `caja2@belen.cl` y `celular@belen.cl`, cada una con su contraseña. La jefa usa su cuenta que ya existe, `jessica@belen.cl`.
 3. **Celular del negocio.** En ese celular abre `celular.html` (la misma dirección de la caja, cambiando `index.html` por `celular.html`), entra con `celular@belen.cl` y en el menú del navegador toca **Agregar a pantalla de inicio**. Queda como una aplicación.
 4. **Stock.** Se anota y corrige **solo en la aplicación del catálogo**: en *Agregar / Editar Producto* (campo Stock, obligatorio) o en *Agregar Stock* desde el celular. Cada venta lo descuenta sola. En la caja, *Panel → Stock* es solo para consultar.
 5. **Pan, frutas y verduras por kilo.** En el admin del catálogo, al agregar o editar el producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.

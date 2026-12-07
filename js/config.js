@@ -14,7 +14,7 @@ export const firebaseConfig = {
 export const CUENTAS = {
     'caja1@belen.cl':   { rol: 'caja', caja: 1, nombre: 'Caja 1' },
     'caja2@belen.cl':   { rol: 'caja', caja: 2, nombre: 'Caja 2' },
-    'jefa@belen.cl':    { rol: 'jefa', nombre: 'Jefa' },
+    'jessica@belen.cl': { rol: 'jefa', nombre: 'Jefa' },
     'celular@belen.cl': { rol: 'celular', nombre: 'Celular del negocio' }   // solo la app de retiros (celular.html)
 };
 

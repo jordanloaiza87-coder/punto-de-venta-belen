@@ -5,7 +5,7 @@ rules_version = '2';
 //
 // La caja solo acepta 4 cuentas (crearlas en Firebase → Authentication → Agregar usuario):
 //   caja1@belen.cl, caja2@belen.cl  -> venden, hacen retiros y cierran su caja
-//   jefa@belen.cl                   -> ve el panel (no vende)
+//   jessica@belen.cl                   -> ve el panel (no vende)
 //   celular@belen.cl                -> solo confirma retiros con la foto de la boleta
 // Si cambias un correo, cámbialo también en js/config.js.
 service cloud.firestore {
@@ -14,7 +14,7 @@ service cloud.firestore {
     function logueado() { return request.auth != null; }
     function correo() { return logueado() && request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
     function esCaja() { return correo() in ['caja1@belen.cl', 'caja2@belen.cl']; }
-    function esJefa() { return correo() == 'jefa@belen.cl'; }
+    function esJefa() { return correo() == 'jessica@belen.cl'; }
     function esCelular() { return correo() == 'celular@belen.cl'; }
     function enCaja() { return esCaja() || esJefa(); }
 
