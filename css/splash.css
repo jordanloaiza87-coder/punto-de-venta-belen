@@ -413,3 +413,13 @@
 .splash.error .splash-sub {
     color: #c62828;
 }
+
+/* Animaciones que en el catálogo están en otra parte de style.css (las usan el texto "Cargando" y el círculo) */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes riseIn {
+    from { transform: translateY(18px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
