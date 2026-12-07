@@ -1,7 +1,8 @@
 {
-    "name": "Retiros Belén",
-    "short_name": "Retiros",
-    "start_url": "celular.html",
+    "name": "Caja Belén",
+    "short_name": "Caja Belén",
+    "description": "Punto de venta de Panadería Belén",
+    "start_url": "./",
     "scope": "./",
     "display": "standalone",
     "background_color": "#f7f1ea",

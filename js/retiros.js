@@ -1,6 +1,6 @@
 // Retiros de efectivo de la caja (pago a proveedores).
 // La cajera anota el retiro; queda "esperando foto" hasta que el celular del negocio
-// envía la foto de la boleta (celular.html). Recién ahí se descuenta de la caja.
+// envía la foto de la boleta (app de retiros, repositorio retiros-belen). Recién ahí se descuenta de la caja.
 // Con retiros pendientes no se puede cerrar la caja.
 import { estado } from './estado.js';
 import { validarRetiro } from './datos.js';

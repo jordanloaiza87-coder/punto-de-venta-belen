@@ -1,5 +1,6 @@
 // Arranque: sesión, roles, apertura de caja, navegación y balanza
 import { crearApi, MODO_DEMO, validarApertura } from './datos.js';
+import { URL_APP_RETIROS } from './config.js';
 import { estado, cargarProductos, esJefa } from './estado.js';
 import { balanza } from './balanza.js';
 import { $, $$, esc, aviso, abrirModal, cerrarModal, parsePrecio, pesos, kg, textoCaja, jornadaSugerida, fechaLarga, hora } from './util.js';
@@ -65,7 +66,7 @@ async function iniciar() {
             }
             // La cuenta del celular del negocio solo usa la aplicación de retiros
             if (perfil.rol === 'celular') {
-                location.href = 'celular.html' + (MODO_DEMO ? '?demo' : '');
+                location.href = URL_APP_RETIROS + (MODO_DEMO ? '?demo' : '');
                 return;
             }
             estado.usuario = perfil;

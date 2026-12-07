@@ -11,11 +11,14 @@ export const firebaseConfig = {
 // Las ÚNICAS cuentas que entran. Se crean en Firebase → Authentication → Agregar usuario.
 // Ninguna otra cuenta (por ejemplo las del admin del catálogo) puede entrar a la caja.
 // Si cambias un correo aquí, cámbialo también en firestore.rules.
+// App del celular del negocio (otro repositorio)
+export const URL_APP_RETIROS = 'https://jordanloaiza87-coder.github.io/retiros-belen/';
+
 export const CUENTAS = {
     'caja1@belen.cl':   { rol: 'caja', caja: 1, nombre: 'Caja 1' },
     'caja2@belen.cl':   { rol: 'caja', caja: 2, nombre: 'Caja 2' },
     'jessica@belen.cl': { rol: 'jefa', nombre: 'Jefa' },
-    'celular@belen.cl': { rol: 'celular', nombre: 'Celular del negocio' }   // solo la app de retiros (celular.html)
+    'celular@belen.cl': { rol: 'celular', nombre: 'Celular del negocio' }   // solo la app de retiros (repositorio retiros-belen)
 };
 
 export function perfilDeCuenta(cuenta) {
