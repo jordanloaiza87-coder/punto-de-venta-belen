@@ -2,45 +2,78 @@ rules_version = '2';
 
 // Reglas para la base "panaderia-belen", compartida por el catálogo de precios y la caja.
 // Pegar en: Firebase → Firestore Database → Reglas → Publicar.
+//
+// La caja solo acepta 4 cuentas (crearlas en Firebase → Authentication → Agregar usuario):
+//   caja1@belen.cl, caja2@belen.cl  -> venden, hacen retiros y cierran su caja
+//   jefa@belen.cl                   -> ve el panel (no vende)
+//   celular@belen.cl                -> solo confirma retiros con la foto de la boleta
+// Si cambias un correo, cámbialo también en js/config.js.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function logueado() { return request.auth != null; }
-    function perfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
-    function esJefa() { return logueado() && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && perfil().rol == 'jefa'; }
-    function enCaja() { return logueado() && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && perfil().activo != false; }
+    function correo() { return logueado() && request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
+    function esCaja() { return correo() in ['caja1@belen.cl', 'caja2@belen.cl']; }
+    function esJefa() { return correo() == 'jefa@belen.cl'; }
+    function esCelular() { return correo() == 'celular@belen.cl'; }
+    function enCaja() { return esCaja() || esJefa(); }
 
-    // ---- Catálogo (lo que ya existía): cualquiera ve los precios, solo personas con cuenta editan ----
+    // ---- Catálogo: cualquiera ve los precios; editan las cuentas del catálogo y la caja (el celular no) ----
     match /productos/{id} {
       allow read: if true;
-      allow write: if logueado();
+      allow write: if logueado() && !esCelular();
     }
     match /categorias/{id} {
       allow read: if true;
-      allow write: if logueado();
+      allow write: if logueado() && !esCelular();
     }
     match /historial/{id} {
-      allow read, write: if logueado();
+      allow read, write: if logueado() && !esCelular();
     }
 
     // ---- Caja ----
-    match /usuarios/{uid} {
-      allow read: if logueado();
-      // la primera cuenta se registra sola como jefa; después solo la jefa agrega o cambia personas
-      allow create: if logueado() && (esJefa() || request.auth.uid == uid);
-      allow update, delete: if esJefa();
-    }
     match /ventas/{id} {
       allow read: if enCaja();
-      allow create: if enCaja();
+      allow create: if esCaja();
       allow update: if esJefa();          // anular ventas
     }
     match /turnos/{id} {
-      allow read, create, update: if enCaja();
+      allow read: if enCaja();
+      allow create: if esCaja();
+      allow update: if esCaja() || esJefa();   // la jefa la actualiza al anular una venta de una caja abierta
     }
+
+    // Retiros de efectivo para pagar a proveedores
+    match /retiros/{id} {
+      allow read: if enCaja() || esCelular();
+      allow create: if esCaja()
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.monto is number && request.resource.data.monto > 0
+        && request.resource.data.proveedor is string && request.resource.data.proveedor.size() > 0;
+      // la caja solo puede anular un retiro que todavía espera la foto
+      allow update: if (esCaja()
+          && resource.data.estado == 'pendiente'
+          && request.resource.data.estado == 'anulado'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'anuladoTs', 'anuladoPor']))
+        // el celular solo puede confirmarlo (al enviar la foto)
+        || (esCelular()
+          && resource.data.estado == 'pendiente'
+          && request.resource.data.estado == 'confirmado'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'fotoTs', 'confirmadoPor']));
+    }
+    // Fotos de las boletas: las sube solo el celular, una vez, y no se pueden cambiar ni borrar
+    match /retiroFotos/{id} {
+      allow read: if esJefa() || esCelular();
+      allow create: if esCelular()
+        && exists(/databases/$(database)/documents/retiros/$(id))
+        && get(/databases/$(database)/documents/retiros/$(id)).data.estado == 'pendiente'
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() < 1000000;
+    }
+
     match /movimientosStock/{id} {
       allow read: if enCaja();
-      allow create: if logueado();        // también desde el admin del catálogo (agregar stock con el celular)
+      allow create: if logueado() && !esCelular();   // también desde el admin del catálogo (agregar stock con el celular)
     }
     match /config/{id} {
       allow read: if enCaja();

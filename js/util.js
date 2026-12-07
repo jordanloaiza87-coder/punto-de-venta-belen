@@ -82,6 +82,11 @@ export const METODOS = {
     credito: { nombre: 'Crédito' }
 };
 
+// Efectivo que debería haber en la caja: inicial + ventas en efectivo - retiros a proveedores
+export function efectivoEnCaja(t) {
+    return (t.montoInicial || 0) + (t.totales ? t.totales.efectivo : 0) - (t.retiros || 0);
+}
+
 export function totalesVacios() {
     return { efectivo: 0, debito: 0, credito: 0 };
 }

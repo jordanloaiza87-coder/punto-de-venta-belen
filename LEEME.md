@@ -2,8 +2,16 @@
 
 Sistema de caja para Panadería Belén. Es un proyecto aparte del catálogo de precios, pero usa **la misma base de datos de Firebase**: los productos, precios, códigos de barra y stock son los mismos en los dos.
 
-- **Cajeras:** venden con el lector de códigos, cobran en efectivo o débito y cierran su caja.
-- **Jefa:** además ve desde cualquier lugar el panel con ventas del día, cajas abiertas, cierres con diferencias, stock y equipo.
+Solo entran **4 cuentas fijas** (ninguna cuenta del admin del catálogo puede entrar a la caja):
+
+| Cuenta | Qué hace |
+|---|---|
+| `caja1@belen.cl` | **Caja 1**: elige el turno, vende, hace retiros y cierra su caja. |
+| `caja2@belen.cl` | **Caja 2**: se habilita cuando la Caja 1 abre; vende, hace retiros y cierra su caja. |
+| `jefa@belen.cl` | **Jefa**: entra directo al panel (ventas, cajas abiertas, cierres, retiros con sus fotos, stock). No vende. |
+| `celular@belen.cl` | **Celular del negocio**: solo la app de retiros (`celular.html`) para confirmar retiros con la foto de la boleta. |
+
+Los correos están en `js/config.js` y en `firestore.rules`; si se cambia uno, hay que cambiarlo en los dos.
 
 ## Probarlo sin tocar datos reales
 
@@ -13,18 +21,27 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
 
 1. **Reglas de seguridad de Firebase.** En la consola de Firebase → *Firestore Database* → *Reglas*, reemplaza el contenido por el del archivo [`firestore.rules`](firestore.rules) y toca **Publicar**. Sin esto, la caja no puede guardar ventas.
    - Mantiene el catálogo igual que antes: cualquiera ve los precios y solo personas con cuenta los editan.
-2. **Primera cuenta = jefa.** La primera persona que entra a la caja con una cuenta del admin del catálogo queda registrada como **jefa**.
-3. **Cuentas de las cajeras.** La jefa entra a **Panel → Equipo → + Agregar cajera** y crea un correo y contraseña para cada una.
+2. **Crear las 4 cuentas.** En Firebase → *Authentication* → *Users* → **Add user**, crea `caja1@belen.cl`, `caja2@belen.cl`, `jefa@belen.cl` y `celular@belen.cl`, cada una con su contraseña.
+3. **Celular del negocio.** En ese celular abre `celular.html` (la misma dirección de la caja, cambiando `index.html` por `celular.html`), entra con `celular@belen.cl` y en el menú del navegador toca **Agregar a pantalla de inicio**. Queda como una aplicación.
 4. **Stock.** Se anota y corrige **solo en la aplicación del catálogo**: en *Agregar / Editar Producto* (campo Stock, obligatorio) o en *Agregar Stock* desde el celular. Cada venta lo descuenta sola. En la caja, *Panel → Stock* es solo para consultar.
 5. **Pan, frutas y verduras por kilo.** En el admin del catálogo, al agregar o editar el producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
 
 ## Cajas y turnos
 
-- Hay **dos cajas**: la **Caja 1** (principal) y la **Caja 2**.
+- Hay **dos cajas**: la **Caja 1** (principal) y la **Caja 2**. Cada una entra con su propia cuenta y abre siempre su caja.
 - La **Caja 2 se habilita solo cuando la Caja 1 ya está abierta** con su monto inicial. Una misma caja no se puede abrir dos veces a la vez.
 - El **turno** (mañana o tarde) se elige al abrir la **Caja 1** (antes de las 14:00 se propone mañana). La **Caja 2** no lo pregunta: trabaja en el mismo turno de la Caja 1.
 - Cada venta queda registrada con su caja.
 - En **Panel → Cierres de caja** se ve el total del día y luego el **turno mañana** y el **turno tarde**, cada uno con el total de las dos cajas y el cuadre de cada caja (las que siguen abiertas aparecen como *En curso*).
+
+## Retiros (pagar a un proveedor con dinero de la caja)
+
+1. En la caja toca **Retiro**, escribe el monto y a quién se le paga, y toca **Anotar retiro**. El dinero se descuenta del efectivo que debería haber en la caja.
+2. El retiro queda **Esperando foto**. En el **celular del negocio** (app de retiros) aparece al instante: toca **Sacar foto de la boleta**, revisa la foto y toca **Enviar y confirmar**.
+3. El retiro pasa a **Confirmado** y la caja avisa.
+- **No se puede cerrar la caja** mientras un retiro espera foto. Si se anotó mal, la caja puede **anularlo** mientras espera la foto (después ya no).
+- La jefa ve todo en **Panel → Retiros** (con la foto de cada boleta), en el **Resumen** y en la columna *Retiros* de **Cierres de caja**.
+- En modo demostración se prueba abriendo la caja con `?demo` y, en otra pestaña del mismo equipo, `celular.html?demo`.
 
 ## Balanza
 
@@ -52,7 +69,9 @@ Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equip
 
 ## Archivos
 
-- `index.html` — todas las pantallas.
+- `index.html` — todas las pantallas de la caja y el panel.
+- `celular.html` + `js/celular.js` — app del celular del negocio para confirmar retiros con foto.
+- `js/retiros.js` — retiros en la caja.
 - `js/datos.js` — conexión con Firebase y modo demostración.
 - `js/caja.js` — venta y cobro. `js/cierre.js` — cierre de caja. `js/panel.js` — panel de la jefa.
 - `js/balanza.js` — lectura de balanza y etiquetas. `js/config.js` — conexión y valores por defecto.
@@ -60,4 +79,4 @@ Si se corta internet, la caja sigue vendiendo: las ventas se guardan en el equip
 
 ## Al hacer cambios en el código
 
-En `index.html` hay un bloque `importmap` y el enlace a `css/estilos.css` con `?v=N`. Al cambiar cualquier archivo, sube ese número en todos (por ejemplo de `?v=4` a `?v=5`) para que los navegadores descarguen la versión nueva completa.
+En `index.html` y `celular.html` hay un bloque `importmap` y el enlace a `css/estilos.css` con `?v=N`. Al cambiar cualquier archivo, sube ese número en todos (por ejemplo de `?v=4` a `?v=5`) para que los navegadores descarguen la versión nueva completa.

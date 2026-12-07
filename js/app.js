@@ -6,6 +6,7 @@ import { $, $$, esc, aviso, abrirModal, cerrarModal, parsePrecio, pesos, kg, tex
 import { iniciarCaja, enfocarBuscador } from './caja.js';
 import { iniciarPanel, mostrarPanel } from './panel.js';
 import { iniciarCierre } from './cierre.js';
+import { iniciarRetiros, seguirRetirosDelTurno, refrescarDisponible } from './retiros.js';
 
 function mostrarVista(id) {
     $$('.vista').forEach(v => v.classList.toggle('activa', v.id === id));
@@ -24,7 +25,6 @@ function mostrarPantalla(nombre) {
 let desuscribirProductos = null;
 let desuscribirAbiertas = null;
 let cajasAbiertas = [];     // turnos abiertos ahora en cualquier caja
-let cajaElegida = 1;
 let jornadaElegida = 'mañana';
 
 async function iniciar() {
@@ -40,6 +40,7 @@ async function iniciar() {
     iniciarCaja();
     iniciarPanel();
     iniciarCierre();
+    iniciarRetiros();
     configurarEventos();
 
     api.alCambiarSesion(async (cuenta) => {
@@ -48,6 +49,7 @@ async function iniciar() {
         if (!cuenta) {
             estado.usuario = null;
             estado.turno = null;
+            seguirRetirosDelTurno(null);
             mostrarVista('vista-login');
             setTimeout(() => (MODO_DEMO ? null : $('#login-email').focus()), 50);
             return;
@@ -55,15 +57,21 @@ async function iniciar() {
         mostrarVista('vista-cargando');
         try {
             const perfil = await api.perfil(cuenta);
-            if (!perfil || perfil.activo === false) {
+            if (!perfil) {
                 await api.salir();
-                $('#login-error').textContent = 'Esta cuenta no tiene acceso a la caja. Pídele a la jefa que te agregue en Panel → Equipo.';
+                $('#login-error').textContent = 'Esta cuenta no tiene acceso a la caja. Solo entran las cuentas Caja 1, Caja 2 y Jefa.';
+                return;
+            }
+            // La cuenta del celular del negocio solo usa la aplicación de retiros
+            if (perfil.rol === 'celular') {
+                location.href = 'celular.html' + (MODO_DEMO ? '?demo' : '');
                 return;
             }
             estado.usuario = perfil;
             estado.config = await api.leerConfig();
             document.body.classList.toggle('rol-jefa', perfil.rol === 'jefa');
-            $('#barra-usuario').textContent = `${perfil.nombre} · ${perfil.rol === 'jefa' ? 'Jefa' : 'Cajera'}`;
+            document.body.classList.toggle('rol-caja', perfil.rol === 'caja');
+            $('#barra-usuario').textContent = perfil.rol === 'jefa' ? 'Jefa · Panel' : 'Punto de venta';
 
             desuscribirProductos = api.escucharProductos((lista, err) => {
                 if (err) { aviso('No se pudieron cargar los productos. Revisa los permisos de Firebase.', 'error'); return; }
@@ -76,8 +84,13 @@ async function iniciar() {
                 if ($('#modal-abrir').classList.contains('abierto')) pintarApertura();
             });
 
-            estado.turno = await api.turnoAbierto(perfil.uid);
             mostrarVista('vista-app');
+            // La jefa solo mira el panel: no abre caja ni vende
+            if (perfil.rol === 'jefa') {
+                mostrarPantalla('panel');
+                return;
+            }
+            estado.turno = await api.turnoAbierto(perfil.caja);
             mostrarPantalla('caja');
             if (!estado.turno) pedirAperturaCaja();
             else escucharTurno();
@@ -100,14 +113,18 @@ function escucharTurno() {
         if (!t) return;
         estado.turno = t;
         const total = t.totales.efectivo + t.totales.debito + t.totales.credito;
-        $('#turno-info').innerHTML = `${esc(textoCaja(t))} · desde las ${hora(t.abiertoTs)} · ${t.ventas} ventas · ${pesos(total)}`;
+        const retiros = t.retiros ? ` · retiros ${pesos(t.retiros)}` : '';
+        $('#turno-info').innerHTML = `${esc(textoCaja(t))} · desde las ${hora(t.abiertoTs)} · ${t.ventas} ventas · ${pesos(total)}${retiros}`;
+        refrescarDisponible();
         $('#barra-caja').hidden = false;
         $('#barra-caja').textContent = textoCaja(t);
         if (t.estado === 'cerrado') {
             estado.turno = null;
+            seguirRetirosDelTurno(null);
             pedirAperturaCaja();
         }
     });
+    seguirRetirosDelTurno(estado.turno.id);
 }
 
 function pedirAperturaCaja() {
@@ -116,42 +133,26 @@ function pedirAperturaCaja() {
     $('#abrir-monto').value = '';
     $('#abrir-fecha').textContent = fechaLarga(Date.now());
     jornadaElegida = jornadaSugerida();
-    cajaElegida = cajasAbiertas.some(t => (t.caja || 1) === 1) ? 2 : 1;
-    pintarApertura();
     abrirModal('modal-abrir');
+    pintarApertura();
 }
 
-// Pinta qué cajas se pueden abrir: la Caja 2 solo cuando la Caja 1 ya está abierta
+// Cada cuenta abre su propia caja. La Caja 2 espera a que la Caja 1 abra con su monto inicial.
 function pintarApertura() {
-    [1, 2].forEach(n => {
-        const btn = $(`#abrir-cajas [data-caja="${n}"]`);
-        const problema = validarApertura(n, cajasAbiertas);
-        btn.disabled = !!problema;
-        const abierta = cajasAbiertas.find(t => (t.caja || 1) === n);
-        const detalle = abierta ? `Abierta por ${abierta.cajeraNombre}`
-            : n === 1 ? 'Principal'
-            : problema ? 'Esperando el monto inicial de la Caja 1' : 'Disponible';
-        btn.querySelector('small').textContent = detalle;
-    });
-    // Si la caja elegida no se puede abrir, se elige la otra
-    if (validarApertura(cajaElegida, cajasAbiertas)) {
-        const otra = [1, 2].find(n => !validarApertura(n, cajasAbiertas));
-        if (otra) cajaElegida = otra;
-    }
-    // El turno se elige solo en la Caja 1; la Caja 2 trabaja en el turno de la Caja 1
+    const n = estado.usuario && estado.usuario.caja ? estado.usuario.caja : 1;
     const caja1 = cajasAbiertas.find(t => (t.caja || 1) === 1);
-    const esCaja2 = cajaElegida === 2;
+    const esCaja2 = n === 2;
+    const problema = validarApertura(n, cajasAbiertas);
+    $('#abrir-titulo').textContent = `Abrir Caja ${n}`;
     $('#abrir-turno-caja1').hidden = esCaja2;
-    $('#abrir-turno-caja2').hidden = !esCaja2;
-    if (esCaja2 && caja1) {
-        $('#abrir-turno-caja2').textContent = `Trabaja en el turno ${caja1.jornada || ''} de la Caja 1 (${caja1.cajeraNombre}).`;
-    }
-
-    const ninguna = [1, 2].every(n => validarApertura(n, cajasAbiertas));
-    $('#abrir-aviso').textContent = ninguna ? 'Las dos cajas ya están abiertas. Espera a que cierren una.' : '';
-    $$('#abrir-cajas .metodo').forEach(b => b.classList.toggle('activo', Number(b.dataset.caja) === cajaElegida && !b.disabled));
+    $('#abrir-turno-caja2').hidden = true;   // la Caja 2 toma sola el turno de la Caja 1, sin mensaje
+    $('#abrir-aviso').textContent = !problema ? ''
+        : esCaja2 && !caja1 ? 'Esperando el monto inicial de la Caja 1. Esta caja se habilita sola cuando la Caja 1 abra.'
+        : problema;
     $$('#abrir-jornadas .metodo').forEach(b => b.classList.toggle('activo', b.dataset.jornada === jornadaElegida));
-    $('#form-abrir button[type="submit"]').disabled = ninguna;
+    $('#abrir-monto').disabled = !!problema;
+    $('#form-abrir button[type="submit"]').disabled = !!problema;
+    if (!problema && $('#modal-abrir').classList.contains('abierto')) setTimeout(() => $('#abrir-monto').focus(), 60);
 }
 
 // ---------- Eventos generales ----------
@@ -177,11 +178,16 @@ function configurarEventos() {
 
     $$('[data-demo]').forEach(b => b.addEventListener('click', () => api().entrar(b.dataset.demo)));
 
-    $('#btn-salir').addEventListener('click', async () => {
-        if (!confirm('¿Salir de la caja? (La caja queda abierta; para cuadrar usa "Cerrar caja")')) return;
+    const salir = async () => {
+        const pregunta = estado.turno
+            ? '¿Salir de la caja? (La caja queda abierta; para cuadrar usa "Cerrar caja")'
+            : '¿Salir?';
+        if (!confirm(pregunta)) return;
         if (desuscribirTurno) { desuscribirTurno(); desuscribirTurno = null; }
         await api().salir();
-    });
+    };
+    $('#btn-salir').addEventListener('click', salir);
+    $('#btn-abrir-salir').addEventListener('click', () => { cerrarModal('modal-abrir'); salir(); });
 
     $$('.nav-btn').forEach(b => b.addEventListener('click', () => mostrarPantalla(b.dataset.pantalla)));
 
@@ -191,14 +197,12 @@ function configurarEventos() {
         e.target.value = n ? n.toLocaleString('es-CL') : '';
         if (n > 0) $('#abrir-aviso').textContent = '';
     });
-    $$('#abrir-cajas .metodo').forEach(b => b.addEventListener('click', () => {
-        cajaElegida = Number(b.dataset.caja); pintarApertura(); $('#abrir-monto').focus();
-    }));
     $$('#abrir-jornadas .metodo').forEach(b => b.addEventListener('click', () => {
         jornadaElegida = b.dataset.jornada; pintarApertura(); $('#abrir-monto').focus();
     }));
     $('#form-abrir').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const cajaElegida = estado.usuario.caja;
         const problema = validarApertura(cajaElegida, cajasAbiertas);
         if (problema) { $('#abrir-aviso').textContent = problema; return; }
         const monto = parsePrecio($('#abrir-monto').value) || 0;

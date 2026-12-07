@@ -8,6 +8,22 @@ export const firebaseConfig = {
     appId: "1:982156401466:web:4b8167ae3b676f8b3ece03"
 };
 
+// Las ÚNICAS cuentas que entran. Se crean en Firebase → Authentication → Agregar usuario.
+// Ninguna otra cuenta (por ejemplo las del admin del catálogo) puede entrar a la caja.
+// Si cambias un correo aquí, cámbialo también en firestore.rules.
+export const CUENTAS = {
+    'caja1@belen.cl':   { rol: 'caja', caja: 1, nombre: 'Caja 1' },
+    'caja2@belen.cl':   { rol: 'caja', caja: 2, nombre: 'Caja 2' },
+    'jefa@belen.cl':    { rol: 'jefa', nombre: 'Jefa' },
+    'celular@belen.cl': { rol: 'celular', nombre: 'Celular del negocio' }   // solo la app de retiros (celular.html)
+};
+
+export function perfilDeCuenta(cuenta) {
+    if (!cuenta || !cuenta.email) return null;
+    const c = CUENTAS[cuenta.email.trim().toLowerCase()];
+    return c ? { uid: cuenta.uid, email: cuenta.email, ...c } : null;
+}
+
 // Con este stock o menos, el producto aparece como "stock bajo" en el panel de la jefa.
 export const STOCK_MINIMO_POR_DEFECTO = 5;
 

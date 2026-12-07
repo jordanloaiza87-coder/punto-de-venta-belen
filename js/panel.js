@@ -1,19 +1,20 @@
-// Panel de la jefa: resumen del día, ventas, cierres de caja, stock, equipo y balanza
+// Panel de la jefa: resumen del día, ventas, cierres de caja, retiros, stock y balanza
 import { estado, esJefa } from './estado.js';
 import { STOCK_MINIMO_POR_DEFECTO } from './config.js';
 import { leerCodigoBalanza } from './balanza.js';
 import {
     $, $$, esc, pesos, kg, hora, fechaHora, fechaLarga, inicioDia, fechaInput, desdeFechaInput,
-    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja, soloNumeros
+    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja, efectivoEnCaja
 } from './util.js';
+import { ESTADOS_RETIRO } from './retiros.js';
 
 const DIA = 24 * 60 * 60 * 1000;
 let diaSeleccionado = inicioDia();
 let ventas = [];
 let cierres = [];
 let turnosAbiertos = [];
-let usuarios = [];
-let subs = { ventas: null, cierres: null, turnos: null, usuarios: null };
+let retiros = [];
+let subs = { ventas: null, cierres: null, turnos: null, retiros: null };
 let iniciado = false;
 let tabActiva = 'resumen';
 
@@ -24,7 +25,9 @@ const ventasValidas = () => ventas.filter(v => !v.anulada);
 function suscribirDia() {
     if (subs.ventas) subs.ventas();
     if (subs.cierres) subs.cierres();
+    if (subs.retiros) subs.retiros();
     const desde = diaSeleccionado, hasta = diaSeleccionado + DIA;
+    subs.retiros = estado.api.escucharRetiros(desde, hasta, (lista) => { retiros = lista; pintarRetiros(); pintarResumen(); });
     subs.ventas = estado.api.escucharVentas(desde, hasta, (lista) => { ventas = lista; pintarTodo(); });
     subs.cierres = estado.api.escucharCierres(desde, hasta, (lista) => { cierres = lista; pintarCierres(); });
 }
@@ -36,7 +39,6 @@ export function mostrarPanel() {
         $('#panel-fecha').value = fechaInput(diaSeleccionado);
         suscribirDia();
         subs.turnos = estado.api.escucharTurnosAbiertos((lista) => { turnosAbiertos = lista; pintarTurnos(); pintarCierres(); });
-        subs.usuarios = estado.api.escucharUsuarios((lista) => { usuarios = lista; pintarUsuarios(); });
         cargarAjustes();
     }
     pintarTodo();
@@ -60,6 +62,11 @@ function pintarResumen() {
     $('#res-efectivo').textContent = pesos(tot.efectivo);
     $('#res-debito').textContent = pesos(tot.debito + tot.credito); // ventas antiguas con crédito se suman a tarjeta
     $('#res-promedio').textContent = pesos(validas.length ? total / validas.length : 0);
+    const validosRet = retiros.filter(r => r.estado !== 'anulado');
+    const pendRet = validosRet.filter(r => r.estado === 'pendiente').length;
+    $('#res-retiros').textContent = pesos(validosRet.reduce((a, r) => a + r.monto, 0));
+    $('#res-retiros-detalle').textContent = !validosRet.length ? 'sin retiros'
+        : pendRet ? `${pendRet} esperando foto` : `${validosRet.length} con foto`;
 
     // Más vendidos
     const porProd = {};
@@ -97,7 +104,8 @@ function pintarTurnos() {
                 <div class="turno-datos">
                     <span>${t.ventas} ventas</span>
                     <span>Total <b>${pesos(total)}</b></span>
-                    <span>Efectivo en caja <b>${pesos(t.montoInicial + t.totales.efectivo)}</b></span>
+                    ${t.retiros ? `<span>Retiros <b>${pesos(t.retiros)}</b></span>` : ''}
+                    <span>Efectivo en caja <b>${pesos(efectivoEnCaja(t))}</b></span>
                 </div>
             </div>`;
         }).join('')
@@ -167,9 +175,10 @@ const totalDe = (t) => t.totales.efectivo + t.totales.debito + t.totales.credito
 
 // Suma de varias cajas (ventas, efectivo, tarjetas y diferencias de las ya cerradas)
 function sumarCajas(lista) {
-    const s = { ventas: 0, ...totalesVacios(), total: 0, difEfectivo: 0, difTarjetas: 0, cerradas: 0 };
+    const s = { ventas: 0, ...totalesVacios(), total: 0, retiros: 0, difEfectivo: 0, difTarjetas: 0, cerradas: 0 };
     lista.forEach(c => {
         s.ventas += c.ventas;
+        s.retiros += c.retiros || 0;
         s.efectivo += c.totales.efectivo;
         s.debito += c.totales.debito;
         s.credito += c.totales.credito;
@@ -203,12 +212,13 @@ function agruparPorCaja(lista) {
         const n = t.caja || 1;
         const g = grupos[n] || (grupos[n] = {
             caja: n, cajeras: [], desde: t.abiertoTs, hasta: 0, abierta: null, aperturas: 0,
-            ventas: 0, totales: totalesVacios(), difEfectivo: 0, difTarjetas: 0, cerradas: 0, conMaquina: false, notas: []
+            ventas: 0, totales: totalesVacios(), retiros: 0, difEfectivo: 0, difTarjetas: 0, cerradas: 0, conMaquina: false, notas: []
         });
         g.aperturas++;
         if (!g.cajeras.includes(t.cajeraNombre)) g.cajeras.push(t.cajeraNombre);
         g.desde = Math.min(g.desde, t.abiertoTs);
         g.ventas += t.ventas;
+        g.retiros += t.retiros || 0;
         g.totales.efectivo += t.totales.efectivo;
         g.totales.debito += t.totales.debito;
         g.totales.credito += t.totales.credito;
@@ -233,13 +243,14 @@ function filaCaja(g) {
     let cuadre = '';
     if (g.cerradas) cuadre += cuadreHtml(g.difEfectivo, g.difTarjetas, g.conMaquina);
     if (g.abierta) {
-        cuadre += `${g.cerradas ? '<br>' : ''}<span class="en-curso">En curso</span><small>Debe haber ${pesos(g.abierta.montoInicial + g.abierta.totales.efectivo)}</small>`;
+        cuadre += `${g.cerradas ? '<br>' : ''}<span class="en-curso">En curso</span><small>Debe haber ${pesos(efectivoEnCaja(g.abierta))}</small>`;
     }
     return `<tr class="${g.abierta ? 'fila-abierta' : ''}">
         <td><b>Caja ${g.caja}</b><small>${esc(g.cajeras.join(', '))} · ${horario}${veces}</small></td>
         <td class="num">${g.ventas}</td>
         <td class="num"><b>${pesos(g.totales.efectivo)}</b></td>
         <td class="num">${tarjetasHtml(g.totales.debito, g.totales.credito)}</td>
+        <td class="num">${g.retiros ? pesos(g.retiros) : '—'}</td>
         <td class="num"><b>${pesos(total)}</b></td>
         <td class="cuadre">${cuadre}</td>
     </tr>`;
@@ -252,13 +263,14 @@ function tablaTurno(turnosDelTurno) {
     return `
         <div class="tabla-envoltura">
             <table class="tabla tabla-turno">
-                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Débito</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
+                <thead><tr><th>Caja</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Débito</th><th class="num">Retiros</th><th class="num">Total</th><th>Cuadre</th></tr></thead>
                 <tbody>${grupos.map(filaCaja).join('')}</tbody>
                 ${grupos.length > 1 ? `<tfoot><tr>
                     <td><b>Total de las dos cajas</b></td>
                     <td class="num">${s.ventas}</td>
                     <td class="num"><b>${pesos(s.efectivo)}</b></td>
                     <td class="num">${tarjetasHtml(s.debito, s.credito)}</td>
+                    <td class="num">${s.retiros ? pesos(s.retiros) : '—'}</td>
                     <td class="num"><b>${pesos(s.total)}</b></td>
                     <td class="cuadre">${s.cerradas ? cuadreHtml(s.difEfectivo, s.difTarjetas, true) : '<span class="dif-na">sin cerrar</span>'}</td>
                 </tr></tfoot>` : ''}
@@ -299,6 +311,7 @@ function pintarCierres() {
             <div><span>Total del día</span><b>${pesos(dia.total)}</b><small>${dia.ventas} ventas · ${cantidadCajas === 1 ? '1 caja' : 'las dos cajas'}</small></div>
             <div><span>Efectivo</span><b>${pesos(dia.efectivo)}</b></div>
             <div><span>Débito</span><b>${pesos(dia.debito + dia.credito)}</b></div>
+            <div><span>Retiros</span><b>${pesos(dia.retiros)}</b></div>
             <div><span>Cuadre efectivo</span>${dia.cerradas ? difHtml(dia.difEfectivo) : '<span class="dif-na">sin cierres</span>'}</div>
         </div>
         ${secciones}`;
@@ -329,21 +342,51 @@ function pintarStock() {
 }
 
 
-// ---------- Equipo ----------
-function pintarUsuarios() {
-    const yo = estado.usuario ? estado.usuario.uid : '';
-    $('#lista-usuarios').innerHTML = usuarios
-        .sort((a, b) => (a.rol === b.rol ? (a.nombre || '').localeCompare(b.nombre || '', 'es') : a.rol === 'jefa' ? -1 : 1))
-        .map(u => `
-            <div class="usuario-card ${u.activo === false ? 'inactivo' : ''}">
-                <div class="usuario-avatar">${esc((u.nombre || '?').charAt(0).toUpperCase())}</div>
-                <div class="usuario-info"><b>${esc(u.nombre)}</b><small>${esc(u.email || '')}</small></div>
-                <select data-rol="${esc(u.uid)}" ${u.uid === yo ? 'disabled title="No puedes cambiar tu propio rol"' : ''}>
-                    <option value="cajera" ${u.rol === 'cajera' ? 'selected' : ''}>Cajera</option>
-                    <option value="jefa" ${u.rol === 'jefa' ? 'selected' : ''}>Jefa</option>
-                </select>
-                ${u.uid === yo ? '<span class="tu">Tú</span>' : `<button type="button" class="btn btn-chico ${u.activo === false ? 'btn-primario' : 'btn-borde'}" data-activo="${esc(u.uid)}">${u.activo === false ? 'Reactivar' : 'Quitar acceso'}</button>`}
-            </div>`).join('') || '<p class="vacio">Sin personas registradas.</p>';
+// ---------- Retiros ----------
+function pintarRetiros() {
+    const filtro = $('#filtro-retiros').value;
+    const lista = retiros.filter(r => !filtro || r.estado === filtro);
+    const validos = retiros.filter(r => r.estado !== 'anulado');
+    const pendientes = validos.filter(r => r.estado === 'pendiente');
+    $('#retiros-resumen').innerHTML = `
+        <div><span>Total retirado</span><b>${pesos(validos.reduce((a, r) => a + r.monto, 0))}</b><small>${validos.length} ${validos.length === 1 ? 'retiro' : 'retiros'}</small></div>
+        <div><span>Confirmados con foto</span><b>${validos.length - pendientes.length}</b></div>
+        <div><span>Esperando foto</span><b class="${pendientes.length ? 'naranjo' : ''}">${pendientes.length}</b></div>`;
+    $('#tabla-retiros').innerHTML = lista.length
+        ? lista.map(r => {
+            const e = ESTADOS_RETIRO[r.estado] || ESTADOS_RETIRO.pendiente;
+            const accion = r.estado === 'confirmado'
+                ? `<button type="button" class="btn btn-borde btn-chico" data-foto="${esc(r.id)}">Ver foto</button>`
+                : r.estado === 'anulado' ? `<small>por ${esc(r.anuladoPor || '')}</small>` : '';
+            return `<tr class="${r.estado === 'anulado' ? 'anulada' : ''}">
+                <td>${hora(r.ts)}</td>
+                <td><span class="caja-tag">Caja ${r.caja || 1}</span>${r.jornada ? `<small>Turno ${esc(r.jornada)}</small>` : ''}</td>
+                <td><b>${esc(r.proveedor)}</b></td>
+                <td class="num"><b>${pesos(r.monto)}</b></td>
+                <td><span class="retiro-estado ${e.clase}">${e.nombre}</span>${r.fotoTs ? `<small>foto ${hora(r.fotoTs)}</small>` : ''}</td>
+                <td>${accion}</td>
+            </tr>`;
+        }).join('')
+        : '<tr><td colspan="6" class="vacio">No hay retiros este día.</td></tr>';
+}
+
+async function verFotoRetiro(id) {
+    const r = retiros.find(x => x.id === id);
+    if (!r) return;
+    $('#venta-detalle').innerHTML = `
+        <h2>Retiro de ${pesos(r.monto)}</h2>
+        <p class="ayuda">${esc(r.proveedor)} · Caja ${r.caja || 1} · ${fechaLarga(r.ts)} a las ${hora(r.ts)}${r.fotoTs ? ` · foto enviada a las ${hora(r.fotoTs)}` : ''}</p>
+        <div class="foto-retiro"><p class="vacio">Cargando foto...</p></div>`;
+    abrirModal('modal-venta');
+    try {
+        const foto = await estado.api.fotoRetiro(id);
+        $('#venta-detalle .foto-retiro').innerHTML = foto
+            ? `<a href="${esc(foto)}" target="_blank" rel="noopener"><img src="${esc(foto)}" alt="Foto de la boleta del retiro"></a>`
+            : '<p class="vacio">No se encontró la foto.</p>';
+    } catch (err) {
+        console.error(err);
+        $('#venta-detalle .foto-retiro').innerHTML = '<p class="vacio">No se pudo cargar la foto.</p>';
+    }
 }
 
 // ---------- Balanza ----------
@@ -402,51 +445,11 @@ export function iniciarPanel() {
     $('#stock-buscar').addEventListener('input', pintarStock);
     $('#stock-filtro').addEventListener('change', pintarStock);
 
-    // Equipo
-    $('#btn-nuevo-usuario').addEventListener('click', () => {
-        ['#usuario-nombre', '#usuario-email', '#usuario-clave'].forEach(s => { $(s).value = ''; });
-        $('#usuario-rol').value = 'cajera';
-        abrirModal('modal-usuario');
+    $('#tabla-retiros').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-foto]');
+        if (b) verFotoRetiro(b.dataset.foto);
     });
-    $('#form-usuario').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = e.submitter;
-        if (btn) btn.disabled = true;
-        try {
-            await estado.api.crearUsuario({
-                nombre: $('#usuario-nombre').value.trim(),
-                email: $('#usuario-email').value.trim(),
-                clave: $('#usuario-clave').value,
-                rol: $('#usuario-rol').value
-            });
-            cerrarModal('modal-usuario');
-            aviso('Cuenta creada. Ya puede entrar a la caja con ese correo y contraseña.');
-        } catch (err) {
-            console.error(err);
-            const c = err.code || '';
-            aviso(c.includes('email-already') ? 'Ese correo ya tiene una cuenta.'
-                : c.includes('weak-password') ? 'La contraseña debe tener al menos 6 caracteres.'
-                : c.includes('invalid-email') ? 'El correo no es válido.'
-                : 'No se pudo crear la cuenta: ' + (c || err.message), 'error');
-        } finally {
-            if (btn) btn.disabled = false;
-        }
-    });
-    $('#lista-usuarios').addEventListener('change', async (e) => {
-        const sel = e.target.closest('[data-rol]');
-        if (!sel) return;
-        await estado.api.actualizarUsuario(sel.dataset.rol, { rol: sel.value });
-        aviso('Rol actualizado');
-    });
-    $('#lista-usuarios').addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-activo]');
-        if (!b) return;
-        const u = usuarios.find(x => x.uid === b.dataset.activo);
-        const activar = u.activo === false;
-        if (!activar && !confirm(`¿Quitar el acceso a la caja a ${u.nombre}?`)) return;
-        await estado.api.actualizarUsuario(u.uid, { activo: activar });
-        aviso(activar ? 'Acceso reactivado' : 'Acceso quitado');
-    });
+    $('#filtro-retiros').addEventListener('change', pintarRetiros);
 
     // Balanza
     $('#cfg-probar').addEventListener('input', probarCodigo);

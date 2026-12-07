@@ -1,11 +1,12 @@
 /*
  * Capa de datos del punto de venta.
  *  - Modo real: Firebase (misma base que el catálogo). Colecciones:
- *      productos (compartida con el catálogo), ventas, turnos, usuarios, movimientosStock, config
+ *      productos (compartida con el catálogo), ventas, turnos, retiros, retiroFotos, movimientosStock, config
+ *  - Solo entran las cuentas de config.js (Caja 1, Caja 2, Jefa y el celular de retiros).
  *  - Modo demostración: todo se guarda en este equipo (localStorage), para practicar sin tocar datos reales.
  * Ambos modos exponen exactamente las mismas funciones.
  */
-import { firebaseConfig, BALANZA_POR_DEFECTO } from './config.js';
+import { firebaseConfig, BALANZA_POR_DEFECTO, perfilDeCuenta } from './config.js';
 import { parsePrecio, parseStock, totalesVacios } from './util.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/12.14.0/';
@@ -57,7 +58,30 @@ export function validarApertura(caja, abiertas) {
 function nuevoTurno(usuario, montoInicial, caja, jornada) {
     return {
         cajeraUid: usuario.uid, cajeraNombre: usuario.nombre, abiertoTs: Date.now(),
-        caja, jornada, montoInicial, estado: 'abierto', totales: totalesVacios(), ventas: 0
+        caja, jornada, montoInicial, estado: 'abierto', totales: totalesVacios(), ventas: 0, retiros: 0
+    };
+}
+
+// Retiro de efectivo de la caja (pago a un proveedor). Queda "pendiente" hasta que el celular
+// del negocio envía la foto de la boleta; ahí pasa a "confirmado".
+export function validarRetiro(monto, proveedor, efectivoEnCaja) {
+    if (!(Number(monto) > 0)) return 'Escribe el monto del retiro.';
+    if (!String(proveedor || '').trim()) return 'Escribe a quién se le paga (proveedor o motivo).';
+    if (Number(monto) > efectivoEnCaja) return 'No hay tanto efectivo en la caja.';
+    return null;
+}
+
+function datosRetiro(turno, usuario, monto, proveedor) {
+    return {
+        ts: Date.now(),
+        turnoId: turno.id,
+        caja: turno.caja || 1,
+        jornada: turno.jornada || '',
+        cajeraUid: usuario.uid,
+        cajeraNombre: usuario.nombre,
+        monto: Math.round(Number(monto)),
+        proveedor: String(proveedor).trim().slice(0, 120),
+        estado: 'pendiente'
     };
 }
 
@@ -85,7 +109,7 @@ function datosVenta({ items, total, metodo, recibido, vuelto, turno, usuario }) 
  *  MODO REAL (Firebase)
  * ===================================================================== */
 async function crearApiFirebase() {
-    const [{ initializeApp, deleteApp }, A, F] = await Promise.all([
+    const [{ initializeApp }, A, F] = await Promise.all([
         import(FB + 'firebase-app.js'),
         import(FB + 'firebase-auth.js'),
         import(FB + 'firebase-firestore.js')
@@ -136,37 +160,8 @@ async function crearApiFirebase() {
         entrar: (email, clave) => A.signInWithEmailAndPassword(auth, email, clave),
         salir: () => A.signOut(auth),
 
-        async perfil(cuenta) {
-            const snap = await F.getDoc(ref('usuarios', cuenta.uid));
-            if (snap.exists()) return { uid: cuenta.uid, ...snap.data() };
-            // La primera cuenta que entra al sistema queda como jefa
-            const alguno = await F.getDocs(F.query(col('usuarios'), F.limit(1)));
-            if (alguno.empty) {
-                const datos = { nombre: (cuenta.email || 'Jefa').split('@')[0], email: cuenta.email, rol: 'jefa', activo: true, creadoTs: Date.now() };
-                await F.setDoc(ref('usuarios', cuenta.uid), datos);
-                return { uid: cuenta.uid, ...datos };
-            }
-            return null;
-        },
-
-        escucharUsuarios(cb) {
-            return F.onSnapshot(col('usuarios'), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))));
-        },
-
-        async crearUsuario({ nombre, email, clave, rol }) {
-            // Se usa una conexión aparte para crear la cuenta sin cerrar la sesión de la jefa
-            const app2 = initializeApp(firebaseConfig, 'alta-' + Date.now());
-            try {
-                const auth2 = A.getAuth(app2);
-                const cred = await A.createUserWithEmailAndPassword(auth2, email, clave);
-                await F.setDoc(ref('usuarios', cred.user.uid), { nombre, email, rol, activo: true, creadoTs: Date.now() });
-                await A.signOut(auth2);
-            } finally {
-                await deleteApp(app2);
-            }
-        },
-
-        actualizarUsuario: (uid, cambios) => F.updateDoc(ref('usuarios', uid), cambios),
+        // Solo las cuentas de config.js tienen perfil; cualquier otra no entra
+        async perfil(cuenta) { return perfilDeCuenta(cuenta); },
 
         // ---------- Productos ----------
         escucharProductos(cb) {
@@ -191,8 +186,9 @@ async function crearApiFirebase() {
         },
 
         // ---------- Turnos de caja ----------
-        async turnoAbierto(uid) {
-            const s = await F.getDocs(F.query(col('turnos'), F.where('cajeraUid', '==', uid), F.where('estado', '==', 'abierto'), F.limit(1)));
+        // El turno abierto de esa caja (Caja 1 o Caja 2)
+        async turnoAbierto(caja) {
+            const s = await F.getDocs(F.query(col('turnos'), F.where('caja', '==', caja), F.where('estado', '==', 'abierto'), F.limit(1)));
             return s.empty ? null : { id: s.docs[0].id, ...s.docs[0].data() };
         },
 
@@ -255,6 +251,51 @@ async function crearApiFirebase() {
             return confirmar(lote);
         },
 
+        // ---------- Retiros ----------
+        async registrarRetiro(turno, usuario, monto, proveedor) {
+            const lote = F.writeBatch(db);
+            lote.set(F.doc(col('retiros')), datosRetiro(turno, usuario, monto, proveedor));
+            lote.update(ref('turnos', turno.id), { retiros: F.increment(Math.round(Number(monto))) });
+            return confirmar(lote);
+        },
+
+        // Solo mientras espera la foto (por si se anotó mal)
+        async anularRetiro(retiro, usuario) {
+            const lote = F.writeBatch(db);
+            lote.update(ref('retiros', retiro.id), { estado: 'anulado', anuladoTs: Date.now(), anuladoPor: usuario.nombre });
+            lote.update(ref('turnos', retiro.turnoId), { retiros: F.increment(-retiro.monto) });
+            return confirmar(lote);
+        },
+
+        escucharRetirosTurno(turnoId, cb) {
+            return F.onSnapshot(F.query(col('retiros'), F.where('turnoId', '==', turnoId)),
+                s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.ts - a.ts)), err => { console.error(err); cb([]); });
+        },
+
+        escucharRetiros(desde, hasta, cb) {
+            return F.onSnapshot(F.query(col('retiros'), F.where('ts', '>=', desde), F.where('ts', '<', hasta), F.orderBy('ts', 'desc')),
+                s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), err => { console.error(err); cb([]); });
+        },
+
+        escucharRetirosPendientes(cb) {
+            return F.onSnapshot(F.query(col('retiros'), F.where('estado', '==', 'pendiente')),
+                s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts)), err => { console.error(err); cb(null, err); });
+        },
+
+        // Desde el celular del negocio: guarda la foto y confirma el retiro (espera a que llegue al servidor)
+        async confirmarRetiro(retiro, foto, usuario) {
+            const lote = F.writeBatch(db);
+            const ahora = Date.now();
+            lote.set(ref('retiroFotos', retiro.id), { foto, ts: ahora, retiroId: retiro.id });
+            lote.update(ref('retiros', retiro.id), { estado: 'confirmado', fotoTs: ahora, confirmadoPor: usuario.nombre });
+            await lote.commit();
+        },
+
+        async fotoRetiro(id) {
+            const s = await F.getDoc(ref('retiroFotos', id));
+            return s.exists() ? s.data().foto : null;
+        },
+
         // ---------- Configuración ----------
         async leerConfig() {
             const s = await F.getDoc(ref('config', 'caja')).catch(() => null);
@@ -273,6 +314,12 @@ function crearApiDemo() {
     const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(P + k)); return v == null ? def : v; } catch (e) { return def; } };
     const guardar = (k, v) => { localStorage.setItem(P + k, JSON.stringify(v)); (subs[k] || []).forEach(fn => fn()); };
     const escuchar = (k, fn) => { (subs[k] = subs[k] || []).push(fn); fn(); return () => { subs[k] = subs[k].filter(f => f !== fn); }; };
+    // Otra pestaña (por ejemplo la app del celular en modo demo) cambió algo: avisar aquí también
+    window.addEventListener('storage', (e) => {
+        if (e.key && e.key.startsWith(P)) (subs[e.key.slice(P.length)] || []).forEach(fn => fn());
+    });
+    // La sesión es por pestaña: así se puede probar la caja y el celular al mismo tiempo
+    const sesionActual = () => sessionStorage.getItem(P + 'sesion');
     const nuevoId = () => Math.random().toString(36).slice(2, 10);
 
     if (!leer('productos', null)) {
@@ -313,35 +360,24 @@ function crearApiDemo() {
         guardar('turnos', lista);
     }
 
-    const USUARIO_DEMO = { uid: 'demo-jefa', email: 'jefa@demo', nombre: 'Jefa (demo)', rol: 'jefa', activo: true };
-    if (!leer('usuarios', null)) guardar('usuarios', [USUARIO_DEMO, { uid: 'demo-cajera', email: 'cajera@demo', nombre: 'Cajera (demo)', rol: 'cajera', activo: true }]);
-
     return {
         modo: 'demo',
 
         alCambiarSesion(cb) {
-            return escuchar('sesion', () => {
-                const uid = leer('sesion', null);
-                cb(uid ? { uid, email: (leer('usuarios', []).find(u => u.uid === uid) || {}).email } : null);
+            return escuchar('sesion-local', () => {
+                const email = sesionActual();
+                cb(email ? { uid: 'demo-' + email.split('@')[0], email } : null);
             });
         },
         async entrar(email) {
-            const u = leer('usuarios', []).find(x => x.email === email) || USUARIO_DEMO;
-            guardar('sesion', u.uid);
+            sessionStorage.setItem(P + 'sesion', email);
+            (subs['sesion-local'] || []).forEach(fn => fn());
         },
-        async salir() { guardar('sesion', null); },
-        async perfil(cuenta) { return leer('usuarios', []).find(u => u.uid === cuenta.uid) || null; },
-        escucharUsuarios: (cb) => escuchar('usuarios', () => cb(leer('usuarios', []))),
-        async crearUsuario({ nombre, email, rol }) {
-            const lista = leer('usuarios', []);
-            lista.push({ uid: nuevoId(), nombre, email, rol, activo: true, creadoTs: Date.now() });
-            guardar('usuarios', lista);
+        async salir() {
+            sessionStorage.removeItem(P + 'sesion');
+            (subs['sesion-local'] || []).forEach(fn => fn());
         },
-        async actualizarUsuario(uid, cambios) {
-            const lista = leer('usuarios', []);
-            Object.assign(lista.find(u => u.uid === uid) || {}, cambios);
-            guardar('usuarios', lista);
-        },
+        async perfil(cuenta) { return perfilDeCuenta(cuenta); },
 
         escucharProductos: (cb) => escuchar('productos', () => cb(productos())),
         async actualizarProducto(id, cambios) { modificarProducto(id, p => Object.assign(p, cambios)); },
@@ -356,7 +392,7 @@ function crearApiDemo() {
             return 'ok';
         },
 
-        async turnoAbierto(uid) { return leer('turnos', []).find(t => t.cajeraUid === uid && t.estado === 'abierto') || null; },
+        async turnoAbierto(caja) { return leer('turnos', []).find(t => (t.caja || 1) === caja && t.estado === 'abierto') || null; },
         async abrirTurno(usuario, montoInicial, caja, jornada) {
             const problema = validarMontoInicial(montoInicial) || validarApertura(caja, leer('turnos', []).filter(t => t.estado === 'abierto'));
             if (problema) throw new Error(problema);
@@ -389,6 +425,38 @@ function crearApiDemo() {
             Object.keys(cant).forEach(id => sumarStock(id, cant[id]));
             return 'ok';
         },
+
+        async registrarRetiro(turno, usuario, monto, proveedor) {
+            guardar('retiros', [...leer('retiros', []), { id: nuevoId(), ...datosRetiro(turno, usuario, monto, proveedor) }]);
+            modificarTurno(turno.id, t => { t.retiros = (t.retiros || 0) + Math.round(Number(monto)); });
+            return 'ok';
+        },
+        async anularRetiro(retiro, usuario) {
+            const lista = leer('retiros', []);
+            const r = lista.find(x => x.id === retiro.id);
+            if (!r || r.estado !== 'pendiente') throw new Error('Ese retiro ya no está pendiente.');
+            Object.assign(r, { estado: 'anulado', anuladoTs: Date.now(), anuladoPor: usuario.nombre });
+            guardar('retiros', lista);
+            modificarTurno(retiro.turnoId, t => { t.retiros = (t.retiros || 0) - retiro.monto; });
+            return 'ok';
+        },
+        escucharRetirosTurno: (turnoId, cb) => escuchar('retiros', () => cb(
+            leer('retiros', []).filter(r => r.turnoId === turnoId).sort((a, b) => b.ts - a.ts))),
+        escucharRetiros: (desde, hasta, cb) => escuchar('retiros', () => cb(
+            leer('retiros', []).filter(r => r.ts >= desde && r.ts < hasta).sort((a, b) => b.ts - a.ts))),
+        escucharRetirosPendientes: (cb) => escuchar('retiros', () => cb(
+            leer('retiros', []).filter(r => r.estado === 'pendiente').sort((a, b) => a.ts - b.ts))),
+        async confirmarRetiro(retiro, foto, usuario) {
+            const lista = leer('retiros', []);
+            const r = lista.find(x => x.id === retiro.id);
+            if (!r || r.estado !== 'pendiente') throw new Error('Ese retiro ya no está pendiente.');
+            const fotos = leer('fotos', {});
+            fotos[retiro.id] = foto;
+            guardar('fotos', fotos);
+            Object.assign(r, { estado: 'confirmado', fotoTs: Date.now(), confirmadoPor: usuario.nombre });
+            guardar('retiros', lista);
+        },
+        async fotoRetiro(id) { return leer('fotos', {})[id] || null; },
 
         async leerConfig() { return { ...BALANZA_POR_DEFECTO, ...leer('config', {}) }; },
         async guardarConfig(cfg) { guardar('config', { ...leer('config', {}), ...cfg }); }

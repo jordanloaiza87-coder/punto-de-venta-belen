@@ -1,0 +1,12 @@
+{
+    "name": "Retiros Belén",
+    "short_name": "Retiros",
+    "start_url": "celular.html",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#f7f1ea",
+    "theme_color": "#4e342e",
+    "icons": [
+        { "src": "img/icono.png", "sizes": "any", "type": "image/png" }
+    ]
+}

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=6">
+    <link rel="stylesheet" href="css/estilos.css?v=8">
 </head>
 <body>
 
@@ -39,8 +39,10 @@
 
             <div id="login-demo" hidden>
                 <p class="nota-demo">Modo demostración: las ventas se guardan solo en este equipo y no tocan los datos reales.</p>
-                <button type="button" class="btn btn-primario btn-grande" data-demo="jefa@demo">Entrar como jefa</button>
-                <button type="button" class="btn btn-secundario btn-grande" data-demo="cajera@demo">Entrar como cajera</button>
+                <button type="button" class="btn btn-primario btn-grande" data-demo="caja1@belen.cl">Entrar como Caja 1</button>
+                <button type="button" class="btn btn-secundario btn-grande" data-demo="caja2@belen.cl">Entrar como Caja 2</button>
+                <button type="button" class="btn btn-secundario btn-grande" data-demo="jefa@belen.cl">Entrar como Jefa</button>
+                <a href="celular.html?demo" class="login-demo-link" target="_blank">Abrir la app del celular (demo)</a>
                 <a href="./" class="login-demo-link">Volver a la caja real</a>
             </div>
 
@@ -60,7 +62,7 @@
                 <span id="etiqueta-demo" class="etiqueta-demo" hidden>DEMO</span>
             </div>
 
-            <nav class="barra-nav">
+            <nav class="barra-nav" hidden>
                 <button type="button" class="nav-btn activo" data-pantalla="caja">Caja</button>
                 <button type="button" class="nav-btn solo-jefa" data-pantalla="panel">Panel</button>
             </nav>
@@ -68,10 +70,13 @@
             <div class="barra-acciones">
                 <span id="barra-caja" class="barra-caja" hidden></span>
                 <span id="estado-red" class="estado-red" title="Conexión"></span>
-                <button type="button" id="btn-balanza" class="btn-balanza" title="Conectar balanza">
+                <button type="button" id="btn-balanza" class="btn-balanza solo-caja" title="Conectar balanza">
                     <span id="balanza-texto">Balanza</span>
                 </button>
-                <button type="button" id="btn-cerrar-caja" class="btn btn-borde">Cerrar caja</button>
+                <button type="button" id="btn-retiro" class="btn btn-borde solo-caja" title="Sacar dinero de la caja para pagar a un proveedor">
+                    Retiro <span id="retiro-pendientes" class="marca-pendientes" hidden>0</span>
+                </button>
+                <button type="button" id="btn-cerrar-caja" class="btn btn-borde solo-caja">Cerrar caja</button>
                 <button type="button" id="btn-salir" class="btn btn-fantasma" title="Salir">Salir</button>
             </div>
         </header>
@@ -119,8 +124,8 @@
                     <button type="button" class="tab activo" data-tab="resumen">Resumen</button>
                     <button type="button" class="tab" data-tab="ventas">Ventas</button>
                     <button type="button" class="tab" data-tab="cierres">Cierres de caja</button>
+                    <button type="button" class="tab" data-tab="retiros">Retiros</button>
                     <button type="button" class="tab" data-tab="stock">Stock</button>
-                    <button type="button" class="tab" data-tab="equipo">Equipo</button>
                     <button type="button" class="tab" data-tab="ajustes">Balanza</button>
                 </div>
                 <label class="selector-fecha">
@@ -140,6 +145,7 @@
                     <div class="tarjeta-dato efectivo"><span>Efectivo</span><strong id="res-efectivo">$0</strong></div>
                     <div class="tarjeta-dato debito"><span>Débito</span><strong id="res-debito">$0</strong></div>
                     <div class="tarjeta-dato"><span>Venta promedio</span><strong id="res-promedio">$0</strong></div>
+                    <div class="tarjeta-dato retiros"><span>Retiros</span><strong id="res-retiros">$0</strong><small id="res-retiros-detalle">sin retiros</small></div>
                 </div>
 
                 <div class="panel-columnas">
@@ -209,14 +215,26 @@
                 </div>
             </section>
 
-            <!-- Equipo -->
-            <section class="tab-contenido" data-tab="equipo">
+            <!-- Retiros -->
+            <section class="tab-contenido" data-tab="retiros">
                 <div class="caja-panel">
                     <div class="fila-filtros">
-                        <h3>Personas con acceso a la caja</h3>
-                        <button type="button" id="btn-nuevo-usuario" class="btn btn-primario">+ Agregar cajera</button>
+                        <h3>Retiros de caja del día</h3>
+                        <select id="filtro-retiros">
+                            <option value="">Todos</option>
+                            <option value="pendiente">Esperando foto</option>
+                            <option value="confirmado">Confirmados</option>
+                            <option value="anulado">Anulados</option>
+                        </select>
                     </div>
-                    <div id="lista-usuarios" class="lista-usuarios"></div>
+                    <p class="ayuda">Dinero que se sacó de la caja para pagar a proveedores. Cada retiro se confirma con la foto de la boleta enviada desde el celular del negocio.</p>
+                    <div id="retiros-resumen" class="total-dia"></div>
+                    <div class="tabla-envoltura">
+                        <table class="tabla">
+                            <thead><tr><th>Hora</th><th>Caja</th><th>Proveedor / motivo</th><th class="num">Monto</th><th>Estado</th><th></th></tr></thead>
+                            <tbody id="tabla-retiros"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
@@ -262,12 +280,6 @@
             <h2 id="abrir-titulo">Abrir caja</h2>
             <p id="abrir-fecha" class="ayuda abrir-fecha"></p>
 
-            <span class="etiqueta-grupo">Caja</span>
-            <div class="metodos dos" id="abrir-cajas">
-                <button type="button" class="metodo" data-caja="1">Caja 1<small>Principal</small></button>
-                <button type="button" class="metodo" data-caja="2">Caja 2<small id="caja2-estado">Esperando el monto inicial de la Caja 1</small></button>
-            </div>
-
             <div id="abrir-turno-caja1">
                 <span class="etiqueta-grupo">Turno</span>
                 <div class="metodos dos" id="abrir-jornadas">
@@ -284,6 +296,7 @@
                 <input type="text" inputmode="numeric" id="abrir-monto" maxlength="11" autofocus placeholder="Monto inicial" required>
             </label>
             <button type="submit" class="btn btn-primario btn-grande">Abrir caja y empezar a vender</button>
+            <button type="button" id="btn-abrir-salir" class="btn-link abrir-salir">Salir</button>
         </form>
     </div>
 
@@ -370,6 +383,7 @@
                     <tr><td>Ventas en efectivo</td><td id="cierre-efectivo" class="num"></td></tr>
                     <tr><td>Ventas con débito</td><td id="cierre-debito" class="num"></td></tr>
                     <tr class="fila-total"><td>Total vendido (<span id="cierre-cantidad">0</span> ventas)</td><td id="cierre-total" class="num"></td></tr>
+                    <tr><td>Retiros a proveedores (con foto)</td><td id="cierre-retiros" class="num"></td></tr>
                     <tr class="fila-esperado"><td>Efectivo que debería haber en la caja</td><td id="cierre-esperado" class="num"></td></tr>
                 </tbody>
             </table>
@@ -384,27 +398,30 @@
                 <em id="cierre-dif-debito" class="diferencia"></em>
             </label>
             <label>Notas
-                <textarea id="cierre-notas" rows="2" placeholder="Ej: se pagó al proveedor de bebidas $10.000 con dinero de la caja"></textarea>
+                <textarea id="cierre-notas" rows="2" placeholder="Opcional"></textarea>
             </label>
             <button type="submit" class="btn btn-primario btn-grande">Confirmar cierre</button>
         </form>
     </div>
 
-    <!-- Nueva cajera -->
-    <div id="modal-usuario" class="modal" role="dialog" aria-modal="true" aria-labelledby="usuario-titulo">
-        <form class="modal-caja" id="form-usuario">
-            <button type="button" class="modal-cerrar" data-cerrar="modal-usuario" aria-label="Cerrar">&times;</button>
-            <h2 id="usuario-titulo">Agregar persona</h2>
-            <label>Nombre <input type="text" id="usuario-nombre" required autofocus></label>
-            <label>Correo (con este entra) <input type="email" id="usuario-email" required></label>
-            <label>Contraseña (mínimo 6 caracteres) <input type="text" id="usuario-clave" required minlength="6" autocomplete="new-password"></label>
-            <label>Rol
-                <select id="usuario-rol">
-                    <option value="cajera">Cajera: vende y cierra su caja</option>
-                    <option value="jefa">Jefa: además ve el panel completo</option>
-                </select>
+    <!-- Retiro de caja -->
+    <div id="modal-retiro" class="modal" role="dialog" aria-modal="true" aria-labelledby="retiro-titulo">
+        <form class="modal-caja modal-retiro" id="form-retiro">
+            <button type="button" class="modal-cerrar" data-cerrar="modal-retiro" aria-label="Cerrar">&times;</button>
+            <h2 id="retiro-titulo">Retiro de caja</h2>
+            <p class="ayuda">Para pagar a un proveedor con dinero de la caja. El retiro queda <b>esperando foto</b> hasta que se envíe la foto de la boleta desde el <b>celular del negocio</b>. La caja no se puede cerrar con retiros esperando foto.</p>
+            <p class="retiro-disponible">Efectivo en la caja: <b id="retiro-disponible">$0</b></p>
+            <label class="campo-dinero">
+                <span>$</span>
+                <input type="text" inputmode="numeric" id="retiro-monto" maxlength="11" placeholder="Monto que sale de la caja" autofocus>
             </label>
-            <button type="submit" class="btn btn-primario btn-grande">Crear cuenta</button>
+            <label>Proveedor o motivo
+                <input type="text" id="retiro-proveedor" maxlength="120" placeholder="Ej: Proveedor de bebidas" autocomplete="off">
+            </label>
+            <p id="retiro-error" class="error-texto"></p>
+            <button type="submit" class="btn btn-primario btn-grande">Anotar retiro</button>
+            <h3 class="retiro-subtitulo">Retiros de este turno</h3>
+            <ul id="retiro-lista" class="retiro-lista"></ul>
         </form>
     </div>
 
@@ -421,15 +438,16 @@
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=6",
-            "./js/balanza.js": "./js/balanza.js?v=6",
-            "./js/caja.js": "./js/caja.js?v=6",
-            "./js/cierre.js": "./js/cierre.js?v=6",
-            "./js/config.js": "./js/config.js?v=6",
-            "./js/datos.js": "./js/datos.js?v=6",
-            "./js/estado.js": "./js/estado.js?v=6",
-            "./js/panel.js": "./js/panel.js?v=6",
-            "./js/util.js": "./js/util.js?v=6"
+            "./js/app.js": "./js/app.js?v=8",
+            "./js/balanza.js": "./js/balanza.js?v=8",
+            "./js/caja.js": "./js/caja.js?v=8",
+            "./js/cierre.js": "./js/cierre.js?v=8",
+            "./js/config.js": "./js/config.js?v=8",
+            "./js/datos.js": "./js/datos.js?v=8",
+            "./js/estado.js": "./js/estado.js?v=8",
+            "./js/panel.js": "./js/panel.js?v=8",
+            "./js/retiros.js": "./js/retiros.js?v=8",
+            "./js/util.js": "./js/util.js?v=8"
         }
     }
     </script>

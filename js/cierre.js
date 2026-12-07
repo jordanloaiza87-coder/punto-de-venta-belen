@@ -1,6 +1,7 @@
 // Cierre de caja: cuadre del efectivo contado y de las máquinas de tarjeta
 import { estado } from './estado.js';
-import { $, pesos, parsePrecio, aviso, abrirModal, cerrarModal, hora, fechaLarga, textoCaja } from './util.js';
+import { $, pesos, parsePrecio, aviso, abrirModal, cerrarModal, hora, fechaLarga, textoCaja, efectivoEnCaja } from './util.js';
+import { retirosPendientes } from './retiros.js';
 
 function diferenciaTexto(el, esperado, valor) {
     if (valor == null) { el.textContent = ''; el.className = 'diferencia'; return null; }
@@ -13,7 +14,7 @@ function diferenciaTexto(el, esperado, valor) {
 function recalcular() {
     const t = estado.turno;
     if (!t) return;
-    const esperado = t.montoInicial + t.totales.efectivo;
+    const esperado = efectivoEnCaja(t);
     diferenciaTexto($('#cierre-dif-efectivo'), esperado, parsePrecio($('#cierre-contado').value));
     diferenciaTexto($('#cierre-dif-debito'), t.totales.debito, parsePrecio($('#cierre-maq-debito').value));
 }
@@ -21,6 +22,14 @@ function recalcular() {
 function abrirCierre() {
     const t = estado.turno;
     if (!t) { aviso('No hay una caja abierta', 'error'); return; }
+    // No se cierra mientras un retiro espera la foto de la boleta
+    const pendientes = retirosPendientes();
+    if (pendientes.length) {
+        aviso(pendientes.length === 1
+            ? 'Hay un retiro esperando la foto del celular. Envíala (o anula el retiro) antes de cerrar la caja.'
+            : `Hay ${pendientes.length} retiros esperando la foto del celular. Envíalas (o anula los retiros) antes de cerrar la caja.`, 'error');
+        return;
+    }
     const total = t.totales.efectivo + t.totales.debito + t.totales.credito;
     $('#cierre-titulo').textContent = `Cerrar ${textoCaja(t)}`;
     $('#cierre-sub').textContent = `${t.cajeraNombre} · ${fechaLarga(t.abiertoTs)} · abierta a las ${hora(t.abiertoTs)}`;
@@ -29,7 +38,8 @@ function abrirCierre() {
     $('#cierre-debito').textContent = pesos(t.totales.debito);
     $('#cierre-total').textContent = pesos(total);
     $('#cierre-cantidad').textContent = t.ventas;
-    $('#cierre-esperado').textContent = pesos(t.montoInicial + t.totales.efectivo);
+    $('#cierre-retiros').textContent = t.retiros ? '-' + pesos(t.retiros) : pesos(0);
+    $('#cierre-esperado').textContent = pesos(efectivoEnCaja(t));
     ['#cierre-contado', '#cierre-maq-debito', '#cierre-notas'].forEach(s => { $(s).value = ''; });
     recalcular();
     abrirModal('modal-cierre');
@@ -52,8 +62,9 @@ export function iniciarCierre() {
         if (!t) return;
         const contado = parsePrecio($('#cierre-contado').value);
         if (contado == null) { aviso('Escribe el efectivo contado', 'error'); return; }
+        if (retirosPendientes().length) { aviso('Hay retiros esperando la foto del celular.', 'error'); return; }
         const maqDebito = parsePrecio($('#cierre-maq-debito').value);
-        const esperado = t.montoInicial + t.totales.efectivo;
+        const esperado = efectivoEnCaja(t);
         const dif = contado - esperado;
         const textoDif = dif === 0 ? 'La caja cuadra.' : dif > 0 ? `Sobran ${pesos(dif)}.` : `Faltan ${pesos(-dif)}.`;
         if (!confirm(`¿Cerrar la caja?\n\nEfectivo contado: ${pesos(contado)}\nDebería haber: ${pesos(esperado)}\n${textoDif}`)) return;
@@ -66,6 +77,7 @@ export function iniciarCierre() {
                 maquinaDebito: maqDebito,
                 diferenciaDebito: maqDebito == null ? null : maqDebito - t.totales.debito,
                 totalVendido: t.totales.efectivo + t.totales.debito + t.totales.credito,
+                totalRetiros: t.retiros || 0,
                 notas: $('#cierre-notas').value.trim(),
                 cerradoPor: estado.usuario.nombre
             });
