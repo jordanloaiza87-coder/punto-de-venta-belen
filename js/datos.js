@@ -254,8 +254,8 @@ async function crearApiFirebase() {
         // ---------- Retiros ----------
         async registrarRetiro(turno, usuario, monto, proveedor) {
             const lote = F.writeBatch(db);
+            // No toca la caja todavía: se descuenta recién cuando el celular lo confirma con la foto
             lote.set(F.doc(col('retiros')), datosRetiro(turno, usuario, monto, proveedor));
-            lote.update(ref('turnos', turno.id), { retiros: F.increment(Math.round(Number(monto))) });
             return confirmar(lote);
         },
 
@@ -263,7 +263,6 @@ async function crearApiFirebase() {
         async anularRetiro(retiro, usuario) {
             const lote = F.writeBatch(db);
             lote.update(ref('retiros', retiro.id), { estado: 'anulado', anuladoTs: Date.now(), anuladoPor: usuario.nombre });
-            lote.update(ref('turnos', retiro.turnoId), { retiros: F.increment(-retiro.monto) });
             return confirmar(lote);
         },
 
@@ -288,6 +287,8 @@ async function crearApiFirebase() {
             const ahora = Date.now();
             lote.set(ref('retiroFotos', retiro.id), { foto, ts: ahora, retiroId: retiro.id });
             lote.update(ref('retiros', retiro.id), { estado: 'confirmado', fotoTs: ahora, confirmadoPor: usuario.nombre });
+            // Recién ahora el dinero sale de la caja
+            lote.update(ref('turnos', retiro.turnoId), { retiros: F.increment(retiro.monto) });
             await lote.commit();
         },
 
@@ -428,7 +429,6 @@ function crearApiDemo() {
 
         async registrarRetiro(turno, usuario, monto, proveedor) {
             guardar('retiros', [...leer('retiros', []), { id: nuevoId(), ...datosRetiro(turno, usuario, monto, proveedor) }]);
-            modificarTurno(turno.id, t => { t.retiros = (t.retiros || 0) + Math.round(Number(monto)); });
             return 'ok';
         },
         async anularRetiro(retiro, usuario) {
@@ -437,7 +437,6 @@ function crearApiDemo() {
             if (!r || r.estado !== 'pendiente') throw new Error('Ese retiro ya no está pendiente.');
             Object.assign(r, { estado: 'anulado', anuladoTs: Date.now(), anuladoPor: usuario.nombre });
             guardar('retiros', lista);
-            modificarTurno(retiro.turnoId, t => { t.retiros = (t.retiros || 0) - retiro.monto; });
             return 'ok';
         },
         escucharRetirosTurno: (turnoId, cb) => escuchar('retiros', () => cb(
@@ -455,6 +454,7 @@ function crearApiDemo() {
             guardar('fotos', fotos);
             Object.assign(r, { estado: 'confirmado', fotoTs: Date.now(), confirmadoPor: usuario.nombre });
             guardar('retiros', lista);
+            modificarTurno(retiro.turnoId, t => { t.retiros = (t.retiros || 0) + retiro.monto; });
         },
         async fotoRetiro(id) { return leer('fotos', {})[id] || null; },
 

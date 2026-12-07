@@ -40,7 +40,11 @@ service cloud.firestore {
     match /turnos/{id} {
       allow read: if enCaja();
       allow create: if esCaja();
-      allow update: if esCaja() || esJefa();   // la jefa la actualiza al anular una venta de una caja abierta
+      allow update: if esCaja() || esJefa()   // la jefa la actualiza al anular una venta de una caja abierta
+        // el celular, al confirmar un retiro, solo suma ese retiro a la caja
+        || (esCelular()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['retiros'])
+          && request.resource.data.retiros > resource.data.get('retiros', 0));
     }
 
     // Retiros de efectivo para pagar a proveedores

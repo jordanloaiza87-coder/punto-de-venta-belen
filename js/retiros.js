@@ -1,6 +1,7 @@
 // Retiros de efectivo de la caja (pago a proveedores).
 // La cajera anota el retiro; queda "esperando foto" hasta que el celular del negocio
-// envía la foto de la boleta (celular.html). Con retiros pendientes no se puede cerrar la caja.
+// envía la foto de la boleta (celular.html). Recién ahí se descuenta de la caja.
+// Con retiros pendientes no se puede cerrar la caja.
 import { estado } from './estado.js';
 import { validarRetiro } from './datos.js';
 import { $, esc, pesos, hora, parsePrecio, aviso, abrirModal, efectivoEnCaja } from './util.js';
@@ -16,6 +17,7 @@ export const ESTADOS_RETIRO = {
 };
 
 export const retirosPendientes = () => estado.retirosTurno.filter(r => r.estado === 'pendiente');
+const montoPendiente = () => retirosPendientes().reduce((a, r) => a + r.monto, 0);
 
 // Escucha en vivo los retiros del turno abierto (o deja de escuchar con null)
 export function seguirRetirosDelTurno(turnoId) {
@@ -46,6 +48,9 @@ function pintarBoton() {
 function pintarDisponible() {
     const t = estado.turno;
     $('#retiro-disponible').textContent = t ? pesos(efectivoEnCaja(t)) : '$0';
+    const pend = montoPendiente();
+    $('#retiro-por-confirmar').hidden = !pend;
+    $('#retiro-por-confirmar').textContent = `Esperando foto: ${pesos(pend)} (se descuenta de la caja al confirmarse)`;
 }
 
 export function refrescarDisponible() {
@@ -91,7 +96,8 @@ export function iniciarRetiros() {
         if (!t) return;
         const monto = parsePrecio($('#retiro-monto').value) || 0;
         const proveedor = $('#retiro-proveedor').value.trim();
-        const problema = validarRetiro(monto, proveedor, efectivoEnCaja(t));
+        // Lo que ya está anotado y espera foto no se puede volver a sacar
+        const problema = validarRetiro(monto, proveedor, efectivoEnCaja(t) - montoPendiente());
         if (problema) { $('#retiro-error').textContent = problema; return; }
         if (!confirm(`¿Sacar ${pesos(monto)} de la caja para "${proveedor}"?\n\nDespués hay que enviar la foto de la boleta desde el celular del negocio.`)) return;
         const btn = e.submitter;
@@ -101,7 +107,7 @@ export function iniciarRetiros() {
             $('#retiro-monto').value = '';
             $('#retiro-proveedor').value = '';
             $('#retiro-error').textContent = '';
-            aviso(`Retiro de ${pesos(monto)} anotado. Falta la foto desde el celular.`);
+            aviso(`Retiro de ${pesos(monto)} anotado. Se descuenta de la caja cuando llegue la foto desde el celular.`);
         } catch (err) {
             console.error(err);
             $('#retiro-error').textContent = 'No se pudo anotar el retiro: ' + (err.code || err.message);
@@ -115,7 +121,7 @@ export function iniciarRetiros() {
         if (!b) return;
         const r = estado.retirosTurno.find(x => x.id === b.dataset.anularRetiro);
         if (!r || r.estado !== 'pendiente') return;
-        if (!confirm(`¿Anular el retiro de ${pesos(r.monto)} (${r.proveedor})? El dinero vuelve a contarse en la caja.`)) return;
+        if (!confirm(`¿Anular el retiro de ${pesos(r.monto)} (${r.proveedor})?`)) return;
         try {
             await estado.api.anularRetiro(r, estado.usuario);
             aviso('Retiro anulado');

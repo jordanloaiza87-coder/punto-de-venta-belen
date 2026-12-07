@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=9">
+    <link rel="stylesheet" href="css/estilos.css?v=10">
 </head>
 <body>
 
@@ -409,8 +409,9 @@
         <form class="modal-caja modal-retiro" id="form-retiro">
             <button type="button" class="modal-cerrar" data-cerrar="modal-retiro" aria-label="Cerrar">&times;</button>
             <h2 id="retiro-titulo">Retiro de caja</h2>
-            <p class="ayuda">Para pagar a un proveedor con dinero de la caja. El retiro queda <b>esperando foto</b> hasta que se envíe la foto de la boleta desde el <b>celular del negocio</b>. La caja no se puede cerrar con retiros esperando foto.</p>
+            <p class="ayuda">Para pagar a un proveedor con dinero de la caja. El retiro queda <b>esperando foto</b> y <b>se descuenta de la caja recién cuando se confirma</b> con la foto de la boleta desde el <b>celular del negocio</b>. La caja no se puede cerrar con retiros esperando foto.</p>
             <p class="retiro-disponible">Efectivo en la caja: <b id="retiro-disponible">$0</b></p>
+            <p id="retiro-por-confirmar" class="retiro-por-confirmar" hidden></p>
             <label class="campo-dinero">
                 <span>$</span>
                 <input type="text" inputmode="numeric" id="retiro-monto" maxlength="11" placeholder="Monto que sale de la caja" autofocus>
@@ -438,16 +439,16 @@
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=9",
-            "./js/balanza.js": "./js/balanza.js?v=9",
-            "./js/caja.js": "./js/caja.js?v=9",
-            "./js/cierre.js": "./js/cierre.js?v=9",
-            "./js/config.js": "./js/config.js?v=9",
-            "./js/datos.js": "./js/datos.js?v=9",
-            "./js/estado.js": "./js/estado.js?v=9",
-            "./js/panel.js": "./js/panel.js?v=9",
-            "./js/retiros.js": "./js/retiros.js?v=9",
-            "./js/util.js": "./js/util.js?v=9"
+            "./js/app.js": "./js/app.js?v=10",
+            "./js/balanza.js": "./js/balanza.js?v=10",
+            "./js/caja.js": "./js/caja.js?v=10",
+            "./js/cierre.js": "./js/cierre.js?v=10",
+            "./js/config.js": "./js/config.js?v=10",
+            "./js/datos.js": "./js/datos.js?v=10",
+            "./js/estado.js": "./js/estado.js?v=10",
+            "./js/panel.js": "./js/panel.js?v=10",
+            "./js/retiros.js": "./js/retiros.js?v=10",
+            "./js/util.js": "./js/util.js?v=10"
         }
     }
     </script>

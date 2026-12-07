@@ -36,9 +36,9 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
 
 ## Retiros (pagar a un proveedor con dinero de la caja)
 
-1. En la caja toca **Retiro**, escribe el monto y a quién se le paga, y toca **Anotar retiro**. El dinero se descuenta del efectivo que debería haber en la caja.
+1. En la caja toca **Retiro**, escribe el monto y a quién se le paga, y toca **Anotar retiro**. Todavía **no** se descuenta de la caja (pero ese monto queda reservado y no se puede volver a sacar).
 2. El retiro queda **Esperando foto**. En el **celular del negocio** (app de retiros) aparece al instante: toca **Sacar foto de la boleta**, revisa la foto y toca **Enviar y confirmar**.
-3. El retiro pasa a **Confirmado** y la caja avisa.
+3. El retiro pasa a **Confirmado**, recién ahí **se descuenta del efectivo** que debería haber en la caja, y la caja avisa.
 - **No se puede cerrar la caja** mientras un retiro espera foto. Si se anotó mal, la caja puede **anularlo** mientras espera la foto (después ya no).
 - La jefa ve todo en **Panel → Retiros** (con la foto de cada boleta), en el **Resumen** y en la columna *Retiros* de **Cierres de caja**.
 - En modo demostración se prueba abriendo la caja con `?demo` y, en otra pestaña del mismo equipo, `celular.html?demo`.

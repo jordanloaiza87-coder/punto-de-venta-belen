@@ -607,6 +607,7 @@ body.rol-jefa .solo-caja { display: none !important; }
 .marca-pendientes[hidden] { display: none; }
 .retiro-disponible { margin: 0 0 10px; font-weight: 700; color: var(--cafe); }
 .retiro-disponible b { font-family: var(--titulo); font-size: 1.2rem; }
+.retiro-por-confirmar { margin: -4px 0 10px; font-weight: 700; color: #e65100; font-size: 0.9rem; }
 .retiro-subtitulo { margin: 18px 0 8px; font-size: 1rem; }
 .retiro-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
 .retiro-item { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 10px; border: 1.5px solid var(--linea); border-radius: 12px; padding: 8px 10px; }
