@@ -626,3 +626,26 @@ body.rol-jefa .solo-caja { display: none !important; }
 .foto-retiro { text-align: center; }
 .foto-retiro img { max-width: 100%; max-height: 70vh; border-radius: 12px; border: 1.5px solid var(--linea); }
 .abrir-salir { display: block; margin: 10px auto 0; color: var(--suave); }
+
+/* ---------- Stock como el catálogo ---------- */
+.stock-total { font-family: var(--fuente); font-size: 0.85rem; color: var(--suave); font-weight: 700; margin-left: 6px; }
+.stock-buscar { flex: 1; min-width: 240px; }
+.stock-chips { margin: 4px 0 12px; }
+.stock-chips .chip small { opacity: 0.7; margin-left: 3px; }
+.lista-stock { display: grid; gap: 14px; }
+.stock-categoria h4 { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--crema); color: var(--cafe); font-family: var(--titulo); font-weight: 600; font-size: 1rem; display: flex; justify-content: space-between; border-left: 4px solid var(--naranjo); }
+.stock-categoria h4 span { color: var(--suave); font-size: 0.85rem; }
+.stock-fila { display: grid; grid-template-columns: 48px 1fr 190px 150px; align-items: center; gap: 12px; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+.stock-fila:last-child { border-bottom: none; }
+.stock-foto { border-radius: 10px; background: var(--crema); }
+span.stock-foto.sin-foto { display: flex; align-items: center; justify-content: center; font-family: var(--titulo); color: var(--naranjo-fuerte); font-size: 1.2rem; }
+.stock-nombre { display: flex; flex-direction: column; min-width: 0; }
+.stock-nombre small { color: var(--suave); font-weight: 700; font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stock-precio, .stock-cant { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-weight: 800; }
+.stock-precio small, .stock-cant small { color: var(--suave); font-weight: 700; font-size: 0.75rem; }
+.precio-editable { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.precio-editable input { width: 110px; padding: 6px 10px; text-align: right; font-weight: 800; color: var(--naranjo-fuerte); }
+@media (max-width: 760px) {
+    .stock-fila { grid-template-columns: 40px 1fr; }
+    .stock-precio, .stock-cant { grid-column: 2; align-items: flex-start; }
+}

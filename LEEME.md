@@ -15,7 +15,7 @@ Los correos están en `js/config.js` y en `firestore.rules`; si se cambia uno, h
 
 ## Probarlo sin tocar datos reales
 
-Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`) o toca **"Practicar en modo demostración"**. Todo se guarda solo en ese equipo. Sirve para enseñarles a las cajeras.
+Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`) o toca **"Practicar en modo demostración"**. La demo copia los **productos reales del catálogo** (con sus fotos y precios) cada vez que se abre, pero todo lo que se vende o cambia se guarda solo en ese equipo. Sirve para enseñarles a las cajeras.
 
 ## Puesta en marcha (una sola vez)
 
@@ -23,8 +23,9 @@ Abre la página con `?demo` al final (por ejemplo `https://.../index.html?demo`)
    - Mantiene el catálogo igual que antes: cualquiera ve los precios y solo personas con cuenta los editan.
 2. **Crear las 3 cuentas que faltan.** En Firebase → *Authentication* → *Users* → **Add user**, crea `caja1@belen.cl`, `caja2@belen.cl` y `celular@belen.cl`, cada una con su contraseña. La jefa usa su cuenta que ya existe, `jessica@belen.cl`.
 3. **Celular del negocio.** En ese celular abre `celular.html` (la misma dirección de la caja, cambiando `index.html` por `celular.html`), entra con `celular@belen.cl` y en el menú del navegador toca **Agregar a pantalla de inicio**. Queda como una aplicación.
-4. **Stock.** Se anota y corrige **solo en la aplicación del catálogo**: en *Agregar / Editar Producto* (campo Stock, obligatorio) o en *Agregar Stock* desde el celular. Cada venta lo descuenta sola. En la caja, *Panel → Stock* es solo para consultar.
-5. **Pan, frutas y verduras por kilo.** En el admin del catálogo, al agregar o editar el producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
+4. **Precios.** En la caja, **solo la jefa** los cambia, en *Panel → Stock* (escribe el precio nuevo y toca *Guardar*). Cambia también en el catálogo y queda en su historial. Las cajas no pueden cambiar precios.
+5. **Stock.** Se anota y corrige **solo en la aplicación del catálogo**: en *Agregar / Editar Producto* (campo Stock, obligatorio) o en *Agregar Stock* desde el celular. Cada venta lo descuenta sola. En la caja, *Panel → Stock* es solo para consultar.
+6. **Pan, frutas y verduras por kilo.** En el admin del catálogo, al agregar o editar el producto marca *Se vende por kilo*. Su precio pasa a ser el precio por kilo.
 
 ## Cajas y turnos
 

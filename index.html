@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/estilos.css?v=10">
+    <link rel="stylesheet" href="css/estilos.css?v=11">
 </head>
 <body>
 
@@ -196,22 +196,20 @@
             <section class="tab-contenido" data-tab="stock">
                 <div class="caja-panel">
                     <div class="fila-filtros">
-                        <h3>Stock de productos</h3>
-                        <input type="search" id="stock-buscar" placeholder="Buscar producto o código...">
+                        <h3>Stock de productos <small id="stock-total" class="stock-total"></small></h3>
+                        <input type="search" id="stock-buscar" class="stock-buscar" placeholder="Buscar por nombre o código (acepta errores de tipeo)" autocomplete="off">
                         <select id="stock-filtro">
                             <option value="">Todos</option>
                             <option value="bajo">Stock bajo</option>
+                            <option value="agotado">Agotados</option>
                             <option value="sin-control">Sin stock anotado</option>
                             <option value="peso">Se venden por kilo</option>
+                            <option value="sin-precio">Sin precio</option>
                         </select>
                     </div>
-                    <p class="ayuda">Solo para consultar. El stock baja solo con cada venta y se agrega o corrige en la <b>aplicación del catálogo</b>: <b>Agregar / Editar Producto</b> o <b>Agregar Stock</b> desde el celular.</p>
-                    <div class="tabla-envoltura">
-                        <table class="tabla tabla-stock">
-                            <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th><th>Por kilo</th></tr></thead>
-                            <tbody id="tabla-stock"></tbody>
-                        </table>
-                    </div>
+                    <p class="ayuda">Los mismos productos del catálogo, ordenados por categoría. El stock baja solo con cada venta y se agrega o corrige en la <b>aplicación del catálogo</b>. <b>Los precios solo los cambia la jefa:</b> escribe el precio nuevo y toca <b>Guardar</b> (o Enter); cambia también en el catálogo.</p>
+                    <div id="stock-chips" class="chips stock-chips"></div>
+                    <div id="lista-stock" class="lista-stock"></div>
                 </div>
             </section>
 
@@ -439,16 +437,16 @@
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=10",
-            "./js/balanza.js": "./js/balanza.js?v=10",
-            "./js/caja.js": "./js/caja.js?v=10",
-            "./js/cierre.js": "./js/cierre.js?v=10",
-            "./js/config.js": "./js/config.js?v=10",
-            "./js/datos.js": "./js/datos.js?v=10",
-            "./js/estado.js": "./js/estado.js?v=10",
-            "./js/panel.js": "./js/panel.js?v=10",
-            "./js/retiros.js": "./js/retiros.js?v=10",
-            "./js/util.js": "./js/util.js?v=10"
+            "./js/app.js": "./js/app.js?v=11",
+            "./js/balanza.js": "./js/balanza.js?v=11",
+            "./js/caja.js": "./js/caja.js?v=11",
+            "./js/cierre.js": "./js/cierre.js?v=11",
+            "./js/config.js": "./js/config.js?v=11",
+            "./js/datos.js": "./js/datos.js?v=11",
+            "./js/estado.js": "./js/estado.js?v=11",
+            "./js/panel.js": "./js/panel.js?v=11",
+            "./js/retiros.js": "./js/retiros.js?v=11",
+            "./js/util.js": "./js/util.js?v=11"
         }
     }
     </script>

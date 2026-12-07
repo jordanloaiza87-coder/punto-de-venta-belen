@@ -62,6 +62,41 @@ export function normalizar(t) {
     return (t || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 }
 
+// Búsqueda avanzada, igual a la del catálogo de precios: acepta errores de tipeo
+// ("nugets", "chuelta"), palabras en cualquier orden ("king pollo") y partes de códigos de barra.
+function normalizarBusqueda(texto) {
+    return normalizar(texto).replace(/[^a-z0-9ñ]+/g, ' ').replace(/([a-zñ])\1+/g, '$1').trim();
+}
+function distancia(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) {
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        prev = cur;
+    }
+    return prev[n];
+}
+function palabraParecida(palabra, token) {
+    if (palabra.startsWith(token)) return true;
+    const permitidos = token.length >= 7 ? 2 : token.length >= 4 ? 1 : 0;
+    if (!permitidos) return false;
+    return distancia(token, palabra) <= permitidos || distancia(token, palabra.slice(0, token.length)) <= permitidos;
+}
+export function coincideBusqueda(texto, consulta) {
+    const q = normalizarBusqueda(consulta);
+    if (!q) return true;
+    const t = normalizarBusqueda(texto);
+    if (t.includes(q)) return true;
+    const palabras = t.split(' ');
+    return q.split(' ').every(tok => t.includes(tok) || palabras.some(p => palabraParecida(p, tok)));
+}
+
 export function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

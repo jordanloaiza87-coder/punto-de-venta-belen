@@ -18,10 +18,13 @@ service cloud.firestore {
     function esCelular() { return correo() == 'celular@belen.cl'; }
     function enCaja() { return esCaja() || esJefa(); }
 
-    // ---- Catálogo: cualquiera ve los precios; editan las cuentas del catálogo y la caja (el celular no) ----
+    // ---- Catálogo: cualquiera ve los precios; editan las cuentas del catálogo y la jefa ----
+    // Las cajas solo pueden descontar stock al vender y agregar códigos de barra (nunca cambiar precios).
     match /productos/{id} {
       allow read: if true;
-      allow write: if logueado() && !esCelular();
+      allow create, delete: if logueado() && !esCelular() && !esCaja();
+      allow update: if logueado() && !esCelular()
+        && (!esCaja() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'codigos']));
     }
     match /categorias/{id} {
       allow read: if true;

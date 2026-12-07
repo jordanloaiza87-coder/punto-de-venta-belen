@@ -171,6 +171,18 @@ async function crearApiFirebase() {
 
         actualizarProducto: (id, cambios) => F.updateDoc(ref('productos', id), cambios),
 
+        // Solo la jefa: cambia el precio (queda igual que si se editara en el catálogo, con su historial)
+        async cambiarPrecio(producto, precio, usuario) {
+            const lote = F.writeBatch(db);
+            lote.update(ref('productos', producto.id), { precio: '$' + Math.round(precio), precioActualizadoEn: Date.now() });
+            lote.set(F.doc(col('historial')), {
+                usuario: usuario.email, accion: 'EDITAR PRECIO',
+                producto: `${producto.nombre} (${producto.precio == null ? 'sin precio' : '$' + producto.precio} → $${Math.round(precio)})`,
+                fecha: new Date().toLocaleString('es-CL'), timestamp: Date.now()
+            });
+            return confirmar(lote);
+        },
+
         async moverStock(producto, cambio, motivo, usuario) {
             const lote = F.writeBatch(db);
             if (producto.stock === null) {
@@ -309,7 +321,37 @@ async function crearApiFirebase() {
 /* =====================================================================
  *  MODO DEMOSTRACIÓN (todo en este equipo)
  * ===================================================================== */
-function crearApiDemo() {
+// Lee los productos reales del catálogo (son públicos) para que la demo muestre lo mismo que la aplicación.
+// Es solo una copia: lo que se venda o cambie en la demo no toca los datos reales.
+function valorRest(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(valorRest);
+    if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, valorRest(x)]));
+    return null;
+}
+async function productosRealesParaDemo() {
+    const base = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/productos?pageSize=300`;
+    const lista = [];
+    let token = '';
+    for (let pagina = 0; pagina < 20; pagina++) {
+        const r = await fetch(base + (token ? '&pageToken=' + encodeURIComponent(token) : ''));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        (d.documents || []).forEach(doc => {
+            const campos = Object.fromEntries(Object.entries(doc.fields || {}).map(([k, x]) => [k, valorRest(x)]));
+            lista.push({ id: doc.name.split('/').pop(), ...campos });
+        });
+        if (!d.nextPageToken) break;
+        token = d.nextPageToken;
+    }
+    return lista;
+}
+
+async function crearApiDemo() {
     const P = 'pos_demo_';
     const subs = {};
     const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(P + k)); return v == null ? def : v; } catch (e) { return def; } };
@@ -322,6 +364,14 @@ function crearApiDemo() {
     // La sesión es por pestaña: así se puede probar la caja y el celular al mismo tiempo
     const sesionActual = () => sessionStorage.getItem(P + 'sesion');
     const nuevoId = () => Math.random().toString(36).slice(2, 10);
+
+    // La demo usa una copia de los productos reales del catálogo (se vuelve a copiar cada vez que se abre)
+    try {
+        const reales = await productosRealesParaDemo();
+        if (reales.length) localStorage.setItem(P + 'productos', JSON.stringify(reales));
+    } catch (e) {
+        console.warn('Demo sin conexión: se usan productos de ejemplo', e);
+    }
 
     if (!leer('productos', null)) {
         const p = (nombre, precio, categoria, codigos, extra = {}) => ({ id: nuevoId(), nombre, precio, categoria, codigos, ...extra });
@@ -382,6 +432,10 @@ function crearApiDemo() {
 
         escucharProductos: (cb) => escuchar('productos', () => cb(productos())),
         async actualizarProducto(id, cambios) { modificarProducto(id, p => Object.assign(p, cambios)); },
+        async cambiarPrecio(producto, precio) {
+            modificarProducto(producto.id, p => { p.precio = '$' + Math.round(precio); p.precioActualizadoEn = Date.now(); });
+            return 'ok';
+        },
         async moverStock(producto, cambio, motivo, usuario) {
             modificarProducto(producto.id, p => {
                 const actual = parseStock(p.stock);

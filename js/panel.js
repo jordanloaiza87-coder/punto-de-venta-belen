@@ -4,7 +4,8 @@ import { STOCK_MINIMO_POR_DEFECTO } from './config.js';
 import { leerCodigoBalanza } from './balanza.js';
 import {
     $, $$, esc, pesos, kg, hora, fechaHora, fechaLarga, inicioDia, fechaInput, desdeFechaInput,
-    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja, efectivoEnCaja
+    normalizar, parseStock, aviso, abrirModal, cerrarModal, METODOS, totalesVacios, cantidadTexto, textoCaja, efectivoEnCaja,
+    coincideBusqueda, imagenHtml, parsePrecio
 } from './util.js';
 import { ESTADOS_RETIRO } from './retiros.js';
 
@@ -17,6 +18,8 @@ let retiros = [];
 let subs = { ventas: null, cierres: null, turnos: null, retiros: null };
 let iniciado = false;
 let tabActiva = 'resumen';
+let categoriaStock = '';          // categoría elegida en los chips de Stock ('' = todas)
+const preciosEnEdicion = {};      // id -> precio escrito por la jefa y aún sin guardar
 
 const minimoDe = (p) => (p.stockMinimo != null ? p.stockMinimo : STOCK_MINIMO_POR_DEFECTO);
 const ventasValidas = () => ventas.filter(v => !v.anulada);
@@ -317,30 +320,92 @@ function pintarCierres() {
         ${secciones}`;
 }
 
-// ---------- Stock ----------
-function pintarStock() {
-    const q = normalizar($('#stock-buscar').value);
+// ---------- Stock: igual que el catálogo, ordenado por categoría, con fotos y buscador ----------
+function filtrarStock() {
+    const q = $('#stock-buscar').value;
     const filtro = $('#stock-filtro').value;
     let lista = estado.productos;
-    if (q) lista = lista.filter(p => normalizar(`${p.nombre} ${p.categoria} ${p.codigos.join(' ')} ${p.plu}`).includes(q));
+    if (q.trim()) lista = lista.filter(p => coincideBusqueda(`${p.nombre} ${p.categoria} ${p.codigos.join(' ')}`, q));
     if (filtro === 'bajo') lista = lista.filter(p => p.stock !== null && p.stock <= minimoDe(p));
+    if (filtro === 'agotado') lista = lista.filter(p => p.stock !== null && p.stock <= 0);
     if (filtro === 'sin-control') lista = lista.filter(p => p.stock === null);
     if (filtro === 'peso') lista = lista.filter(p => p.porPeso);
-    $('#tabla-stock').innerHTML = lista.length
-        ? lista.map(p => {
-            const clase = p.stock === null ? 'sin' : p.stock <= 0 ? 'rojo' : p.stock <= minimoDe(p) ? 'naranjo' : 'verde';
-            const stockTxt = p.stock === null ? 'Sin stock anotado' : (p.porPeso ? kg(p.stock) : p.stock);
-            return `<tr>
-                <td><b>${esc(p.nombre)}</b>${p.plu ? `<small class="plu">PLU ${esc(p.plu)}</small>` : ''}</td>
-                <td><small>${esc(p.categoria)}</small></td>
-                <td class="num">${p.precio == null ? '—' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}</td>
-                <td class="num"><span class="stock-pill ${clase}">${stockTxt}</span></td>
-                <td>${p.porPeso ? 'Sí' : ''}</td>
-            </tr>`;
-        }).join('')
-        : '<tr><td colspan="5" class="vacio">No hay productos para mostrar.</td></tr>';
+    if (filtro === 'sin-precio') lista = lista.filter(p => p.precio == null);
+    return lista;
 }
 
+function filaStock(p) {
+    const clase = p.stock === null ? 'sin' : p.stock <= 0 ? 'rojo' : p.stock <= minimoDe(p) ? 'naranjo' : 'verde';
+    const stockTxt = p.stock === null ? 'Sin stock anotado' : p.stock <= 0 ? 'Agotado' : (p.porPeso ? kg(p.stock) : p.stock);
+    const enEdicion = preciosEnEdicion[p.id];
+    const valor = enEdicion != null ? enEdicion : p.precio;
+    const precio = esJefa()
+        ? `<span class="precio-editable">
+                <input type="text" inputmode="numeric" data-precio="${esc(p.id)}" value="${valor == null ? '' : '$' + valor.toLocaleString('es-CL')}" placeholder="Sin precio" aria-label="Precio de ${esc(p.nombre)}" maxlength="12">
+                <button type="button" class="btn btn-primario btn-chico" data-guardar-precio="${esc(p.id)}" ${enEdicion != null ? '' : 'hidden'}>Guardar</button>
+           </span>${p.porPeso ? '<small>por kilo</small>' : ''}`
+        : `${p.precio == null ? '—' : pesos(p.precio)}${p.porPeso ? '<small>/kg</small>' : ''}`;
+    return `<div class="stock-fila">
+        ${imagenHtml(p.imagen, p.nombre, 'stock-foto', 48)}
+        <div class="stock-nombre"><b>${esc(p.nombre)}</b>${p.codigos.length ? `<small>${esc(p.codigos.join(' · '))}</small>` : '<small>Sin código</small>'}</div>
+        <div class="stock-precio">${precio}</div>
+        <div class="stock-cant"><span class="stock-pill ${clase}">${stockTxt}</span>${p.porPeso ? '<small>por kilo</small>' : ''}</div>
+    </div>`;
+}
+
+function pintarStock() {
+    // No se repinta mientras la jefa escribe un precio (se perdería lo que escribe)
+    const activo = document.activeElement;
+    const editandoId = activo && activo.dataset && activo.dataset.precio;
+
+    const lista = filtrarStock();
+    const porCategoria = {};
+    lista.forEach(p => { (porCategoria[p.categoria] = porCategoria[p.categoria] || []).push(p); });
+    const todas = [...new Set(estado.productos.map(p => p.categoria))].sort((a, b) => a.localeCompare(b, 'es'));
+    if (categoriaStock && !todas.includes(categoriaStock)) categoriaStock = '';
+
+    $('#stock-chips').innerHTML = ['', ...todas].map(c => {
+        const n = c ? (porCategoria[c] || []).length : lista.length;
+        return `<button type="button" class="chip ${c === categoriaStock ? 'activo' : ''}" data-cat="${esc(c)}">${c ? esc(c) : 'Todas'} <small>${n}</small></button>`;
+    }).join('');
+
+    const categorias = Object.keys(porCategoria).sort((a, b) => a.localeCompare(b, 'es'))
+        .filter(c => !categoriaStock || c === categoriaStock);
+    $('#stock-total').textContent = `${lista.length} ${lista.length === 1 ? 'producto' : 'productos'}`;
+    $('#lista-stock').innerHTML = categorias.length
+        ? categorias.map(cat => {
+            const prods = porCategoria[cat].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { sensitivity: 'base' }));
+            return `<section class="stock-categoria">
+                <h4>${esc(cat)} <span>${prods.length}</span></h4>
+                ${prods.map(filaStock).join('')}
+            </section>`;
+        }).join('')
+        : '<p class="vacio">No hay productos para mostrar.</p>';
+
+    if (editandoId) {
+        const inp = $(`[data-precio="${CSS.escape(editandoId)}"]`);
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    }
+}
+
+async function guardarPrecio(id) {
+    if (!esJefa()) return;
+    const p = estado.porId[id];
+    const nuevo = preciosEnEdicion[id];
+    if (!p || nuevo == null) return;
+    if (!(nuevo > 0)) { aviso('El precio debe ser mayor a $0', 'error'); return; }
+    if (!confirm(`¿Cambiar el precio de "${p.nombre}"?\n\n${p.precio == null ? 'Sin precio' : pesos(p.precio)}  →  ${pesos(nuevo)}${p.porPeso ? ' por kilo' : ''}\n\nSe cambia también en el catálogo de precios.`)) return;
+    try {
+        await estado.api.cambiarPrecio(p, nuevo, estado.usuario);
+        delete preciosEnEdicion[id];
+        if (document.activeElement) document.activeElement.blur();
+        aviso(`Precio de ${p.nombre}: ${pesos(nuevo)}`);
+        pintarStock();
+    } catch (err) {
+        console.error(err);
+        aviso('No se pudo cambiar el precio: ' + (err.code === 'permission-denied' ? 'faltan las reglas nuevas de Firebase.' : (err.code || err.message)), 'error');
+    }
+}
 
 // ---------- Retiros ----------
 function pintarRetiros() {
@@ -444,6 +509,34 @@ export function iniciarPanel() {
 
     $('#stock-buscar').addEventListener('input', pintarStock);
     $('#stock-filtro').addEventListener('change', pintarStock);
+    $('#stock-chips').addEventListener('click', (e) => {
+        const c = e.target.closest('[data-cat]');
+        if (!c) return;
+        categoriaStock = c.dataset.cat;
+        pintarStock();
+    });
+    // Precios: solo la jefa los cambia
+    $('#lista-stock').addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-precio]');
+        if (!inp) return;
+        const n = parsePrecio(inp.value);
+        inp.value = n != null ? '$' + n.toLocaleString('es-CL') : '';
+        const p = estado.porId[inp.dataset.precio];
+        const cambiado = p && n != null && n !== p.precio;
+        if (cambiado) preciosEnEdicion[p.id] = n; else delete preciosEnEdicion[inp.dataset.precio];
+        const btn = inp.parentElement.querySelector('[data-guardar-precio]');
+        if (btn) btn.hidden = !cambiado;
+    });
+    $('#lista-stock').addEventListener('keydown', (e) => {
+        const inp = e.target.closest('[data-precio]');
+        if (!inp) return;
+        if (e.key === 'Enter') { e.preventDefault(); guardarPrecio(inp.dataset.precio); }
+        if (e.key === 'Escape') { delete preciosEnEdicion[inp.dataset.precio]; pintarStock(); }
+    });
+    $('#lista-stock').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-guardar-precio]');
+        if (b) guardarPrecio(b.dataset.guardarPrecio);
+    });
 
     $('#tabla-retiros').addEventListener('click', (e) => {
         const b = e.target.closest('[data-foto]');
